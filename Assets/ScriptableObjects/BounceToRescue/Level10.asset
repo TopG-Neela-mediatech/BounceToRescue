@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
+  m_Name: Level10
+  m_EditorClassIdentifier: 
+  title: Open the Main Rescue Gate
+  objective: Restore the main course and release Teddy and the puppy.
+  tip: Target 1 first. Then use three pads, catch the moving one, and pass the barrier.
+  reward: 1
+  rewardTitle: Master Bounce Rescuer
+  character: 8
+  mechanism: 6
+  launcher: {x: 150, y: 250}
+  pads:
+  - x: 370
+    y: 520
+    w: 170
+    h: 20
+    angle: 0
+    bounce: 0.86
+    color: 0
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+    lift:
+      enabled: 0
+      y0: 0
+      y1: 0
+  - x: 600
+    y: 570
+    w: 160
+    h: 20
+    angle: 0
+    bounce: 0.86
+    color: 1
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+    lift:
+      enabled: 1
+      y0: 730
+      y1: 570
+  - x: 800
+    y: 530
+    w: 130
+    h: 20
+    angle: 0
+    bounce: 0.86
+    color: 2
+    move:
+      enabled: 1
+      axis: 0
+      a: 740
+      b: 880
+      travel: 2.6
+      dwell: 1
+      phase: 0
+    lift:
+      enabled: 0
+      y0: 0
+      y1: 0
+  blocks: []
+  panels: []
+  barriers:
+  - x: 960
+    y: 450
+    w: 34
+    h: 190
+    bounce: 0.55
+    move:
+      enabled: 1
+      axis: 1
+      a: 350
+      b: 520
+      travel: 2.6
+      dwell: 0.7
+      phase: 0
+  targets:
+  - id: t1
+    x: 560
+    y: 370
+    r: 38
+    number: 1
+    needs: 
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  - id: t2
+    x: 1040
+    y: 470
+    r: 40
+    number: 2
+    needs: t1
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  finalTarget: t2
+  cableToX: 1150
+  hintStage1:
+    valid: 1
+    angleDeg: 10
+    power: 0.34
+    phase: 0
+  hintStage2:
+    valid: 1
+    angleDeg: 40
+    power: 0.34
+    phase: 6.6

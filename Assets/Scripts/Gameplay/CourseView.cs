@@ -1,0 +1,642 @@
+using System.Collections.Generic;
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace tmkoc.bouncetorescue
+{
+    /// <summary>
+    /// Draws one course (launcher, pads, panels, blocks, barriers, targets, cables, ball, aim dots) from a LevelData with
+    /// UI images, using placeholder sprites (rounded box / circle / triangle + tint) until the final art arrives.
+    /// Everything is placed in GAME UNITS (1280 x 720, y down) under a rect that stretches over the PlayArea; children are
+    /// anchored to its top-left corner, so an element at game (x, y) sits at anchoredPosition (x, -y).
+    /// The simulation (BounceSim) never touches the images: the mission controller calls Refresh every frame.
+    /// </summary>
+    public class CourseView : MonoBehaviour
+    {
+        [SerializeField] private RectTransform playArea;
+        [SerializeField] private RectTransform course;
+        [Header("Placeholder sprites (replace with the final art)")]
+        [SerializeField] private Sprite rounded;
+        [SerializeField] private float roundedBorder = 40f;
+        [SerializeField] private Sprite circle;
+        [SerializeField] private Sprite triangle;
+        [Tooltip("Indexed by CharacterKind (Bear, Puppy, Duck, Kitten, Rabbit, Fox, Hedgehog, Explorer).")]
+        [SerializeField] private Sprite[] characters;
+
+        public static readonly Color Purple = Hex("9b5cf6"), Purple2 = Hex("7a3fd6"), Orange = Hex("ff8a2a"), Orange2 = Hex("d96a10"),
+            Blue = Hex("2f8bff"), Blue2 = Hex("1f64c9"), Green = Hex("34d37a"), Green2 = Hex("1fa75c"), Yellow = Hex("ffd23f"), Yellow2 = Hex("e0a91a"),
+            Red = Hex("ff5a52"), Red2 = Hex("d23a33"), Ink = Hex("2b2150"), Wood = Hex("a8693a"), Wood2 = Hex("7f4b27"), WoodLight = Hex("c68248"),
+            Gray = Hex("9aa3c7"), Gray2 = Hex("7b84a9"), Pink = Hex("ff9cc6"), PinkDark = Hex("ff7fb0"), Dirt = Hex("b9835a"), Grass = Hex("5cc24a"),
+            Rail = new Color(60f / 255f, 70f / 255f, 120f / 255f, 0.35f), RailArrow = new Color(60f / 255f, 70f / 255f, 120f / 255f, 0.65f), Cable = Hex("4a4f86"), CableDot = Hex("6a70b8");
+
+        /// <summary>Character sprites are 256 px with a 56 px face radius, so the image is s * 128 / 56 in radius.</summary>
+        public const float CharScale = 128f / 56f;
+
+        public static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out Color c); return c; }
+
+        private class PadView { public RectTransform root, body; public Image shadow, face; public float squash; public Image pole, poleBase; }
+        private class BlockView { public RectTransform root; }
+        private class TargetView
+        {
+            public RectTransform root; public Image outer, rim, face, shine, flash, number; public RectTransform check;
+            public Image[] cable = new Image[3]; public Image pulse; public float flashT = 1f, pulseT = 1f; public int stateKey = -1;
+        }
+
+        private LevelData data;
+        private readonly List<PadView> pads = new List<PadView>();
+        private readonly List<PadView> panels = new List<PadView>();
+        private readonly List<BlockView> barriers = new List<BlockView>();
+        private readonly List<TargetView> targets = new List<TargetView>();
+        private readonly List<Image> aimDots = new List<Image>();
+        private readonly List<Image> trail = new List<Image>();
+        private readonly Vector2[] trailPoints = new Vector2[10];
+        private int trailCount;
+        private Image slingL, slingR;
+        private RectTransform ballRoot, mechLayer, cableLayer, obstacleLayer, targetLayer, aimLayer, ballLayer, fxLayer, ghostLayer;
+        private Image ballBody;
+        private RectTransform ghostBall;
+        private Image[] ghostImages;
+
+        public RectTransform Course => course;
+        public RectTransform MechanismLayer => mechLayer;
+        public RectTransform Ghost => ghostBall;
+        public Sprite Rounded => rounded;
+        public Sprite Circle => circle;
+        public Sprite Triangle => triangle;
+        public float RoundedBorder => roundedBorder;
+        public Sprite CharacterSprite(CharacterKind kind)
+        {
+            int i = kind == CharacterKind.Both ? 0 : (int)kind;
+            return characters != null && i >= 0 && i < characters.Length ? characters[i] : null;
+        }
+
+        #region Primitives (game units, y down)
+        public RectTransform NewRect(Transform parent, string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            return rt;
+        }
+
+        private RectTransform Layer(string name, RectTransform parent)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            return rt;
+        }
+
+        /// <summary>Rounded box with its top-left corner at (x, y).</summary>
+        public Image Box(Transform parent, string name, float x, float y, float w, float h, float radius, Color color)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            var img = rt.gameObject.AddComponent<Image>();
+            Style(img, radius, color);
+            SetBox(img, x, y, w, h);
+            return img;
+        }
+
+        /// <summary>Rounded box centred on (cx, cy) (so it rotates about its centre).</summary>
+        public Image CenterBox(Transform parent, string name, float cx, float cy, float w, float h, float radius, Color color)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(cx, -cy);
+            rt.sizeDelta = new Vector2(w, h);
+            var img = rt.gameObject.AddComponent<Image>();
+            Style(img, radius, color);
+            return img;
+        }
+
+        private void Style(Image img, float radius, Color color)
+        {
+            img.raycastTarget = false;
+            img.color = color;
+            if (radius <= 0.5f || rounded == null) { img.sprite = null; img.type = Image.Type.Simple; return; }
+            img.sprite = rounded;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = Mathf.Max(0.05f, roundedBorder / radius);
+        }
+
+        public static void SetBox(Image img, float x, float y, float w, float h)
+        {
+            var rt = img.rectTransform;
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(Mathf.Max(0f, w), Mathf.Max(0f, h));
+        }
+
+        public Image Disc(Transform parent, string name, float cx, float cy, float r, Color color)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(cx, -cy);
+            rt.sizeDelta = new Vector2(r * 2f, r * 2f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = circle; img.color = color; img.raycastTarget = false;
+            return img;
+        }
+
+        public static void SetDisc(Image img, float cx, float cy, float r)
+        {
+            img.rectTransform.anchoredPosition = new Vector2(cx, -cy);
+            img.rectTransform.sizeDelta = new Vector2(r * 2f, r * 2f);
+        }
+
+        public Image Tri(Transform parent, string name, float cx, float cy, float size, float rotationDeg, Color color)
+        {
+            Image img = Disc(parent, name, cx, cy, size * 0.5f, color);
+            img.sprite = triangle;
+            img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotationDeg);
+            return img;
+        }
+
+        /// <summary>A thick line from a to b (game units).</summary>
+        public Image Line(Transform parent, string name, Vector2 a, Vector2 b, float thickness, Color color)
+        {
+            Image img = CenterBox(parent, name, 0, 0, 1, thickness, thickness * 0.5f, color);
+            SetLine(img, a, b, thickness);
+            return img;
+        }
+
+        public static void SetLine(Image img, Vector2 a, Vector2 b, float thickness)
+        {
+            Vector2 d = b - a;
+            float len = d.magnitude;
+            var rt = img.rectTransform;
+            rt.anchoredPosition = new Vector2((a.x + b.x) * 0.5f, -(a.y + b.y) * 0.5f);
+            rt.sizeDelta = new Vector2(len + thickness * 0.5f, thickness);
+            rt.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+        }
+
+        /// <summary>Character centred on (cx, cy); s = the GDD face radius (the sprite is 4s wide).</summary>
+        public Image Character(Transform parent, string name, CharacterKind kind, float cx, float cy, float s)
+        {
+            Image img = Disc(parent, name, cx, cy, s * CharScale, Color.white);
+            img.sprite = CharacterSprite(kind);
+            img.preserveAspect = true;
+            return img;
+        }
+        public static void SetCharacter(Image img, float cx, float cy, float s, float time, bool joy)
+        {
+            cy += joy ? -Mathf.Abs(Mathf.Sin(time * 7f)) * s * 0.35f : Mathf.Sin(time * 2f) * s * 0.04f;
+            SetDisc(img, cx, cy, s * CharScale);
+        }
+        #endregion
+
+        #region Build
+        public void Build(LevelData level)
+        {
+            data = level;
+            for (int i = course.childCount - 1; i >= 0; i--) Destroy(course.GetChild(i).gameObject);
+            pads.Clear(); panels.Clear(); barriers.Clear(); targets.Clear(); aimDots.Clear(); trail.Clear();
+            trailCount = 0;
+
+            // Draw order as in the GDD: mechanism, cable, launcher, panels / blocks / pads / barriers, targets, sling, aim, ball, fx.
+            mechLayer = Layer("Mechanism", course);
+            cableLayer = Layer("Cables", course);
+            RectTransform launcherLayer = Layer("Launcher", course);
+            obstacleLayer = Layer("Obstacles", course);
+            targetLayer = Layer("Targets", course);
+            aimLayer = Layer("Aim", course);
+            ballLayer = Layer("Ball", course);
+            ghostLayer = Layer("Ghost", course);
+            fxLayer = Layer("Fx", course);
+
+            BuildLauncher(launcherLayer, level.launcher);
+            foreach (PadSpec p in level.panels) panels.Add(BuildPad(p, true));
+            foreach (BlockSpec b in level.blocks) BuildBlock(b);
+            foreach (PadSpec p in level.pads) pads.Add(BuildPad(p, false));
+            foreach (BlockSpec b in level.barriers) barriers.Add(BuildBarrier(b));
+            for (int i = 0; i < level.targets.Length; i++) targets.Add(BuildTarget(level.targets[i], i));
+            BuildBall(level.launcher);
+            for (int i = 0; i < 40; i++)
+            {
+                Image d = Disc(aimLayer, "Dot", 0, 0, 5f, Hex("0f5fc4"));
+                d.gameObject.SetActive(false);
+                aimDots.Add(d);
+            }
+            // Ghost silhouette used by the tutorial hand (created hidden).
+            BuildGhost();
+        }
+
+        private void BuildLauncher(Transform parent, Vector2 s)
+        {
+            float g = BounceSim.GroundY;
+            Box(parent, "TowerShadow", s.x - 62, s.y + 34, 124, g - s.y - 34 + 14, 10, Wood2);
+            Box(parent, "Tower", s.x - 62, s.y + 34, 124, g - s.y - 34 + 8, 10, Wood);
+            Box(parent, "DeckShadow", s.x - 76, s.y + 24, 152, 22, 10, Wood2);
+            Box(parent, "Deck", s.x - 76, s.y + 20, 152, 22, 10, WoodLight);
+            for (float y = s.y + 70; y < g; y += 46) Box(parent, "Rung", s.x - 52, y, 104, 8, 4, Wood2);
+            Box(parent, "PostL", s.x - 34, s.y - 26, 12, 56, 5, Wood2);
+            Box(parent, "PostR", s.x + 22, s.y - 26, 12, 56, 5, Wood2);
+            Disc(parent, "CapL", s.x - 28, s.y - 26, 9, Red);
+            Disc(parent, "CapR", s.x + 28, s.y - 26, 9, Red);
+            slingL = Line(parent, "BandL", new Vector2(s.x - 28, s.y - 26), s, 7, Red2);
+            slingR = Line(parent, "BandR", new Vector2(s.x + 28, s.y - 26), s, 7, Red2);
+        }
+
+        private PadView BuildPad(PadSpec p, bool panel)
+        {
+            var v = new PadView();
+            v.root = NewRect(obstacleLayer, panel ? "Panel" : "Pad");
+            v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
+            v.root.pivot = new Vector2(0.5f, 0.5f);
+            v.root.sizeDelta = new Vector2(p.w, p.h);
+            v.root.localRotation = Quaternion.Euler(0f, 0f, -p.angle * Mathf.Rad2Deg);
+            Color c1, c2;
+            if (panel) { c1 = Blue; c2 = Blue2; }
+            else switch (p.color) { case PadColor.Orange: c1 = Orange; c2 = Orange2; break; case PadColor.Blue: c1 = Blue; c2 = Blue2; break; default: c1 = Purple; c2 = Purple2; break; }
+            if (panel) { c1 = Gray; c2 = Gray2; }
+            if (!panel)
+            {
+                Image l1 = CenterBox(v.root, "LegL", 0, 0, 14, 18, 4, c2); l1.rectTransform.anchorMin = l1.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                l1.rectTransform.anchoredPosition = new Vector2(-p.w / 2f + 21f, -(p.h / 2f + 7f));
+                Image l2 = CenterBox(v.root, "LegR", 0, 0, 14, 18, 4, c2); l2.rectTransform.anchorMin = l2.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                l2.rectTransform.anchoredPosition = new Vector2(p.w / 2f - 21f, -(p.h / 2f + 7f));
+            }
+            v.body = NewRect(v.root, "Body");
+            v.body.anchorMin = v.body.anchorMax = v.body.pivot = new Vector2(0.5f, 0.5f);
+            v.body.anchoredPosition = Vector2.zero; v.body.sizeDelta = new Vector2(p.w, p.h);
+            v.shadow = StretchBox(v.body, "Shadow", panel ? 8f : p.h / 2f, c2, new Vector2(0f, -3f));
+            v.face = StretchBox(v.body, "Face", panel ? 8f : p.h / 2f, c1, new Vector2(0f, 2f));
+            if (panel)
+            {
+                foreach (float bx in new[] { -p.w / 2f + 16f, 0f, p.w / 2f - 16f })
+                {
+                    Image bolt = Disc(v.body, "Bolt", 0, 0, 6, Gray2);
+                    bolt.rectTransform.anchorMin = bolt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                    bolt.rectTransform.anchoredPosition = new Vector2(bx, 0f);
+                }
+            }
+            if (p.move.enabled) BuildRail(p.move, p.x, p.y, p.w, p.h);
+            if (p.lift.enabled)
+            {
+                v.pole = Box(obstacleLayer, "LiftPole", p.x - 8, p.y + 14, 16, 100, 4, Gray2);
+                v.poleBase = Box(obstacleLayer, "LiftBase", p.x - 26, BounceSim.GroundY - 4, 52, 14, 6, Gray);
+                v.pole.transform.SetAsFirstSibling(); v.poleBase.transform.SetAsFirstSibling();
+            }
+            return v;
+        }
+
+        private Image StretchBox(RectTransform parent, string name, float radius, Color c, Vector2 offset)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.anchoredPosition = offset;
+            var img = rt.gameObject.AddComponent<Image>();
+            Style(img, radius, c);
+            return img;
+        }
+
+        private void BuildBlock(BlockSpec b)
+        {
+            float r = Mathf.Min(b.w, b.h) * 0.28f;
+            Box(obstacleLayer, "BlockShadow", b.x - b.w / 2, b.y - b.h / 2 + 4, b.w, b.h, r, Yellow2);
+            Box(obstacleLayer, "Block", b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, r, Yellow);
+            Box(obstacleLayer, "BlockShine", b.x - b.w / 2 + 8, b.y - b.h / 2 + 8, b.w - 16, 10, 5, Hex("ffe98a"));
+        }
+
+        private BlockView BuildBarrier(BlockSpec b)
+        {
+            var v = new BlockView();
+            v.root = NewRect(obstacleLayer, "Barrier");
+            v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
+            v.root.pivot = new Vector2(0.5f, 0.5f);
+            v.root.sizeDelta = new Vector2(b.w, b.h);
+            StretchBox(v.root, "Shadow", b.w * 0.45f, Red2, new Vector2(0f, -4f));
+            StretchBox(v.root, "Face", b.w * 0.45f, Red, Vector2.zero);
+            for (float y = 22; y < b.h - 14; y += 34)
+            {
+                Image stripe = CenterBox(v.root, "Stripe", 0, 0, b.w - 10, 10, 5, Hex("ff9a94"));
+                stripe.rectTransform.anchorMin = stripe.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                stripe.rectTransform.anchoredPosition = new Vector2(0f, -y);
+            }
+            if (b.move.enabled) BuildRail(b.move, b.x, b.y, b.w, b.h);
+            return v;
+        }
+
+        // Passive guide rail with arrows (movers also tell their direction through the arrows).
+        private void BuildRail(MoveSpec mv, float px, float py, float w, float h)
+        {
+            if (mv.axis == MoveAxis.X)
+            {
+                float y = py + h / 2f + 16f;
+                Box(obstacleLayer, "Rail", mv.a - w / 2f, y, mv.b - mv.a + w, 8, 4, Rail).transform.SetAsFirstSibling();
+                Tri(obstacleLayer, "ArrowL", mv.a - w / 2f - 16f, y + 4, 22, 180f, RailArrow).transform.SetAsFirstSibling();
+                Tri(obstacleLayer, "ArrowR", mv.b + w / 2f + 16f, y + 4, 22, 0f, RailArrow).transform.SetAsFirstSibling();
+            }
+            else
+            {
+                float x = px + w / 2f + 22f;
+                Box(obstacleLayer, "Rail", x, mv.a - h / 2f, 8, mv.b - mv.a + h, 4, Rail).transform.SetAsFirstSibling();
+                Tri(obstacleLayer, "ArrowUp", x + 4, mv.a - h / 2f - 16f, 22, 90f, RailArrow).transform.SetAsFirstSibling();
+                Tri(obstacleLayer, "ArrowDown", x + 4, mv.b + h / 2f + 16f, 22, -90f, RailArrow).transform.SetAsFirstSibling();
+            }
+        }
+
+        private TargetView BuildTarget(TargetSpec t, int index)
+        {
+            var v = new TargetView();
+            if (t.move.enabled)
+            {
+                if (t.move.axis == MoveAxis.Y)
+                {
+                    float x = t.x + t.r + 16f;
+                    Box(obstacleLayer, "Rail", x, t.move.a - t.r, 8, t.move.b - t.move.a + t.r * 2f, 4, Rail).transform.SetAsFirstSibling();
+                    Tri(obstacleLayer, "ArrowUp", x + 4, t.move.a - t.r - 16f, 22, 90f, RailArrow).transform.SetAsFirstSibling();
+                    Tri(obstacleLayer, "ArrowDown", x + 4, t.move.b + t.r + 16f, 22, -90f, RailArrow).transform.SetAsFirstSibling();
+                }
+            }
+            for (int i = 0; i < 3; i++) v.cable[i] = Line(cableLayer, "Cable" + i, Vector2.zero, Vector2.one, 6, Cable);
+            v.pulse = Disc(cableLayer, "Pulse", 0, 0, 9, Green);
+            v.pulse.gameObject.SetActive(false);
+            v.root = NewRect(targetLayer, "Target" + (index + 1));
+            v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
+            v.root.pivot = new Vector2(0.5f, 0.5f);
+            v.root.sizeDelta = new Vector2(t.r * 2f + 12f, t.r * 2f + 12f);
+            v.outer = ChildDisc(v.root, "Base", t.r + 6f, new Vector2(0f, -6f), Hex("2a8a55"));
+            v.rim = ChildDisc(v.root, "Rim", t.r + 6f, Vector2.zero, Hex("e9fff3"));
+            v.face = ChildDisc(v.root, "Face", t.r - 2f, Vector2.zero, Green);
+            v.shine = ChildDisc(v.root, "Shine", t.r - 12f, new Vector2(0f, 4f), Hex("5ee89a"));
+            ChildDisc(v.root, "Dot", t.r * 0.32f, Vector2.zero, Color.white);
+            RectTransform check = NewRect(v.root, "Check");
+            check.anchorMin = check.anchorMax = check.pivot = new Vector2(0.5f, 0.5f);
+            check.sizeDelta = Vector2.zero;
+            Line(check, "CheckA", new Vector2(-14, 0), new Vector2(-3, 11), 8, Color.white);
+            Line(check, "CheckB", new Vector2(-3, 11), new Vector2(16, -12), 8, Color.white);
+            check.gameObject.SetActive(false);
+            v.check = check;
+            if (t.number > 0)
+            {
+                Image bubble = ChildDisc(v.root, "NumberBubble", 14f, new Vector2(-t.r + 4f, t.r - 4f), Color.white);
+                var tmp = NewRect(bubble.transform, "Number");
+                tmp.anchorMin = Vector2.zero; tmp.anchorMax = Vector2.one; tmp.offsetMin = tmp.offsetMax = Vector2.zero;
+                var text = tmp.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+                text.text = t.number.ToString(); text.fontSize = 20; text.fontStyle = TMPro.FontStyles.Bold; text.alignment = TMPro.TextAlignmentOptions.Center;
+                text.color = Ink; text.raycastTarget = false;
+                if (fontAsset != null) text.font = fontAsset;
+            }
+            v.flash = ChildRing(v.root, "Flash", t.r + 10f);
+            v.flash.gameObject.SetActive(false);
+            return v;
+        }
+
+        [SerializeField] private TMPro.TMP_FontAsset fontAsset;
+
+        private Image ChildDisc(RectTransform parent, string name, float r, Vector2 offset, Color c)
+        {
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = offset; rt.sizeDelta = new Vector2(r * 2f, r * 2f);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = circle; img.color = c; img.raycastTarget = false;
+            return img;
+        }
+
+        private Image ChildRing(RectTransform parent, string name, float r)
+        {
+            Image img = ChildDisc(parent, name, r, Vector2.zero, new Color(1, 1, 1, 0.9f));
+            return img;
+        }
+
+        private void BuildBall(Vector2 s)
+        {
+            ballRoot = NewRect(ballLayer, "Ball");
+            ballRoot.anchorMin = ballRoot.anchorMax = new Vector2(0f, 1f);
+            ballRoot.pivot = new Vector2(0.5f, 0.5f);
+            ballRoot.sizeDelta = new Vector2(BounceSim.BallRadius * 2f, BounceSim.BallRadius * 2f);
+            ballRoot.anchoredPosition = new Vector2(s.x, -s.y);
+            ChildDisc(ballRoot, "Shadow", BounceSim.BallRadius, new Vector2(2f, -4f), new Color(0, 0, 0, 0.18f));
+            ballBody = ChildDisc(ballRoot, "Body", BounceSim.BallRadius, Vector2.zero, Red2);
+            ChildDisc(ballRoot, "Face", BounceSim.BallRadius - 1.5f, new Vector2(-0.5f, 0.5f), Red);
+            ChildDisc(ballRoot, "Shine", 4.5f, new Vector2(-5f, 6f), Hex("ffb3b3"));
+            for (int i = 0; i < trailPoints.Length; i++)
+            {
+                Image t = Disc(ballLayer, "Trail", 0, 0, BounceSim.BallRadius * 0.6f, Red);
+                t.transform.SetAsFirstSibling();
+                t.gameObject.SetActive(false);
+                trail.Add(t);
+            }
+        }
+
+        private void BuildGhost()
+        {
+            ghostBall = NewRect(ghostLayer, "GhostBall");
+            ghostBall.anchorMin = ghostBall.anchorMax = new Vector2(0f, 1f);
+            ghostBall.pivot = new Vector2(0.5f, 0.5f);
+            ghostBall.sizeDelta = new Vector2(BounceSim.BallRadius * 2f, BounceSim.BallRadius * 2f);
+            var img = ghostBall.gameObject.AddComponent<Image>();
+            img.sprite = circle; img.raycastTarget = false;
+            img.color = new Color(0.06f, 0.22f, 0.42f, 0.4f);
+            ghostBall.gameObject.SetActive(false);
+        }
+        #endregion
+
+        #region Frame update
+        /// <summary>Positions every moving element for course time t. lift = pad-lift progress 0..1.</summary>
+        public void Refresh(float t, float lift, float dt, ICollection<string> done)
+        {
+            if (data == null) return;
+            for (int i = 0; i < pads.Count; i++) UpdatePad(pads[i], data.pads[i], t, lift, dt);
+            for (int i = 0; i < panels.Count; i++) UpdatePad(panels[i], data.panels[i], t, 0f, dt);
+            for (int i = 0; i < barriers.Count; i++)
+            {
+                Vector2 p = BounceSim.BlockPosition(data.barriers[i], t);
+                barriers[i].root.anchoredPosition = new Vector2(p.x, -p.y);
+            }
+            for (int i = 0; i < targets.Count; i++) UpdateTarget(targets[i], data.targets[i], t, done, dt);
+        }
+
+        private void UpdatePad(PadView v, PadSpec s, float t, float lift, float dt)
+        {
+            Vector2 p = BounceSim.PadPosition(s, t, lift);
+            v.root.anchoredPosition = new Vector2(p.x, -p.y);
+            if (v.squash > 0f) v.squash = Mathf.Max(0f, v.squash - dt * 4f);
+            float comp = 1f - v.squash * 0.45f;
+            v.body.localScale = new Vector3(1f, comp, 1f);
+            if (v.pole != null)
+            {
+                SetBox(v.pole, p.x - 8, p.y + 14, 16, Mathf.Max(0f, BounceSim.GroundY + 8f - p.y - 14f));
+            }
+        }
+
+        private void UpdateTarget(TargetView v, TargetSpec s, float t, ICollection<string> done, float dt)
+        {
+            Vector2 p = BounceSim.TargetPosition(s, t);
+            v.root.anchoredPosition = new Vector2(p.x, -p.y);
+            bool isDone = done.Contains(s.id);
+            bool locked = !string.IsNullOrEmpty(s.needs) && !done.Contains(s.needs);
+            int key = (isDone ? 1 : 0) | (locked ? 2 : 0);
+            if (key != v.stateKey)
+            {
+                v.stateKey = key;
+                v.outer.color = isDone ? Yellow2 : Hex("2a8a55");
+                v.rim.color = isDone ? Hex("fff1a8") : Hex("e9fff3");
+                v.face.color = isDone ? Yellow : (locked ? Hex("6bbf93") : Green);
+                v.shine.color = isDone ? Hex("ffe270") : (locked ? Hex("8fd3ae") : Hex("5ee89a"));
+                v.check.gameObject.SetActive(isDone);
+            }
+            // cable: target -> down -> along the ground -> up to the mechanism
+            float endX = data.cableToX, gy = BounceSim.GroundY + 22f;
+            Vector2 a = new Vector2(p.x, p.y + s.r + 6f), b = new Vector2(p.x, gy), c = new Vector2(endX, gy), d = new Vector2(endX, BounceSim.GroundY - 4f);
+            Color cc = isDone ? Yellow2 : Cable;
+            SetLine(v.cable[0], a, b, 6); SetLine(v.cable[1], b, c, 6); SetLine(v.cable[2], c, d, 6);
+            foreach (Image im in v.cable) im.color = cc;
+            if (v.flashT < 1f)
+            {
+                v.flashT = Mathf.Min(1f, v.flashT + dt * 1.6f);
+                float k = 1f - v.flashT;
+                v.flash.gameObject.SetActive(k > 0f);
+                v.flash.rectTransform.sizeDelta = Vector2.one * (2f * (s.r + 10f + (1f - k) * 40f));
+                v.flash.color = new Color(1, 1, 1, k);
+            }
+            else v.flash.gameObject.SetActive(false);
+            if (v.pulseT < 1f)
+            {
+                v.pulseT = Mathf.Min(1f, v.pulseT + dt);
+                float la = (a - b).magnitude, lb = (b - c).magnitude, lc = (c - d).magnitude, tot = la + lb + lc, dist = v.pulseT * tot;
+                Vector2 q = dist <= la ? Vector2.Lerp(a, b, dist / la) : dist <= la + lb ? Vector2.Lerp(b, c, (dist - la) / lb) : Vector2.Lerp(c, d, (dist - la - lb) / lc);
+                v.pulse.gameObject.SetActive(v.pulseT < 1f);
+                v.pulse.rectTransform.anchoredPosition = new Vector2(q.x, -q.y);
+            }
+            else v.pulse.gameObject.SetActive(false);
+        }
+        #endregion
+
+        #region Events
+        public void PadSquash(int index) { if (index >= 0 && index < pads.Count) pads[index].squash = 1f; }
+
+        public void TargetHit(int index)
+        {
+            if (index < 0 || index >= targets.Count) return;
+            targets[index].flashT = 0f; targets[index].pulseT = 0f;
+            targets[index].root.DOKill(true);
+            targets[index].root.DOPunchScale(Vector3.one * 0.18f, 0.4f, 6, 0.6f);
+        }
+
+        public Vector2 TargetCenter(int index, float t) => BounceSim.TargetPosition(data.targets[index], t);
+
+        public void BallPop()
+        {
+            ballRoot.DOKill(true);
+            ballRoot.DOPunchScale(Vector3.one * 0.35f, 0.25f, 5, 0.7f);
+        }
+
+        public void Burst(Vector2 at, int count)
+        {
+            Color[] cols = { Yellow, Green, PinkDark, Blue, Color.white, Orange };
+            for (int i = 0; i < count; i++)
+            {
+                Image s = Disc(fxLayer, "Spark", at.x, at.y, Random.Range(4f, 8f), cols[i % cols.Length]);
+                float a = Random.value * Mathf.PI * 2f, dist = Random.Range(40f, 120f);
+                Vector2 to = new Vector2(at.x + Mathf.Cos(a) * dist, -(at.y + Mathf.Sin(a) * dist - 40f));
+                RectTransform rt = s.rectTransform;
+                rt.DOAnchorPos(to, 0.8f).SetEase(Ease.OutCubic);
+                s.DOFade(0f, 0.4f).SetDelay(0.4f).OnComplete(() => { if (s != null) Destroy(s.gameObject); });
+            }
+        }
+
+        // Ball.
+        public void SetBall(Vector2 p)
+        {
+            if (ballRoot != null) ballRoot.anchoredPosition = new Vector2(p.x, -p.y);
+        }
+        public void SetBallVisible(bool visible)
+        {
+            if (ballRoot == null) return;
+            if (visible) { ballRoot.DOKill(); ballRoot.localScale = Vector3.one; }
+            ballRoot.gameObject.SetActive(visible);
+            if (!visible) ClearTrail();
+        }
+        /// <summary>Quick shrink-out used after a missed shot and when the target is hit.</summary>
+        public void BallVanish(float duration, System.Action done)
+        {
+            ClearTrail();
+            ballRoot.DOKill();
+            ballRoot.DOScale(0f, duration).SetEase(Ease.InBack).OnComplete(() => { ballRoot.gameObject.SetActive(false); ballRoot.localScale = Vector3.one; done?.Invoke(); });
+        }
+        public void BallAppear(Vector2 at)
+        {
+            ballRoot.DOKill();
+            ballRoot.gameObject.SetActive(true);
+            ballRoot.anchoredPosition = new Vector2(at.x, -at.y);
+            ballRoot.localScale = Vector3.zero;
+            ballRoot.DOScale(1f, 0.3f).SetEase(Ease.OutBack);
+        }
+
+        public void SetSling(Vector2 ballPos, bool pulled)
+        {
+            if (slingL == null) return;
+            Vector2 s = data.launcher;
+            Vector2 la = new Vector2(s.x - 28, s.y - 26), ra = new Vector2(s.x + 28, s.y - 26);
+            if (pulled) { SetLine(slingL, la, ballPos + new Vector2(-6, 2), 7); SetLine(slingR, ra, ballPos + new Vector2(6, 2), 7); }
+            else { Vector2 m = new Vector2(s.x, s.y - 8); SetLine(slingL, la, m, 7); SetLine(slingR, ra, m, 7); }
+        }
+
+        public void PushTrail(Vector2 p)
+        {
+            for (int i = Mathf.Min(trailCount, trailPoints.Length - 1); i > 0; i--) trailPoints[i] = trailPoints[i - 1];
+            trailPoints[0] = p;
+            trailCount = Mathf.Min(trailCount + 1, trailPoints.Length);
+            for (int i = 0; i < trail.Count; i++)
+            {
+                bool on = i < trailCount - 1;
+                trail[i].gameObject.SetActive(on);
+                if (!on) continue;
+                Vector2 q = trailPoints[i + 1];
+                trail[i].rectTransform.anchoredPosition = new Vector2(q.x, -q.y);
+                float k = 1f - (float)i / trail.Count;
+                trail[i].color = new Color(Red.r, Red.g, Red.b, k * 0.35f);
+            }
+        }
+        public void ClearTrail()
+        {
+            trailCount = 0;
+            foreach (Image t in trail) t.gameObject.SetActive(false);
+        }
+
+        // Aim preview / demo dots.
+        public void SetAim(Vector2[] points, int count)
+        {
+            for (int i = 0; i < aimDots.Count; i++)
+            {
+                bool on = i < count;
+                aimDots[i].gameObject.SetActive(on);
+                if (!on) continue;
+                aimDots[i].rectTransform.anchoredPosition = new Vector2(points[i].x, -points[i].y);
+                Color c = aimDots[i].color; c.a = Mathf.Max(0.25f, 1f - i * 0.06f); aimDots[i].color = c;
+            }
+        }
+
+        public void ShowGhost(bool show) { if (ghostBall != null) ghostBall.gameObject.SetActive(show); }
+        public void SetGhost(Vector2 p, float alpha)
+        {
+            if (ghostBall == null) return;
+            ghostBall.anchoredPosition = new Vector2(p.x, -p.y);
+            var img = ghostBall.GetComponent<Image>();
+            Color c = img.color; c.a = alpha; img.color = c;
+        }
+        #endregion
+
+        /// <summary>Screen point -> game units (1280 x 720, y down) of the play area.</summary>
+        public bool ScreenToCourse(Vector2 screen, Camera cam, out Vector2 game)
+        {
+            game = default;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(playArea, screen, cam, out Vector2 local)) return false;
+            Rect r = playArea.rect;
+            game = new Vector2(local.x - r.xMin, r.yMax - local.y);
+            return true;
+        }
+
+        public Vector3 CourseToWorld(Vector2 game)
+        {
+            Rect r = playArea.rect;
+            return playArea.TransformPoint(new Vector3(r.xMin + game.x, r.yMax - game.y, 0f));
+        }
+    }
+}

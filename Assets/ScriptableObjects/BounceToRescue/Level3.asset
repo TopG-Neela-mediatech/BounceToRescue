@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
+  m_Name: Level3
+  m_EditorClassIdentifier: 
+  title: Clear the Obstacle
+  objective: Bounce over the low obstacle and open the toy duck's canal gate.
+  tip: Get enough height to clear the block, but not so much that you overshoot.
+  reward: 0
+  rewardTitle: Bounce Explorer
+  character: 2
+  mechanism: 2
+  launcher: {x: 150, y: 230}
+  pads:
+  - x: 470
+    y: 520
+    w: 190
+    h: 20
+    angle: 0
+    bounce: 0.9
+    color: 1
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+    lift:
+      enabled: 0
+      y0: 0
+      y1: 0
+  blocks:
+  - x: 790
+    y: 610
+    w: 80
+    h: 130
+    bounce: 0.5
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  panels: []
+  barriers: []
+  targets:
+  - id: t
+    x: 960
+    y: 560
+    r: 44
+    number: 0
+    needs: 
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  finalTarget: t
+  cableToX: 1130
+  hintStage1:
+    valid: 1
+    angleDeg: 10
+    power: 0.38
+    phase: 0
+  hintStage2:
+    valid: 0
+    angleDeg: 0
+    power: 0
+    phase: 0

@@ -3,12 +3,14 @@ using System.Collections;
 using UnityEngine;
 
 
-namespace tmkoc.temp
+namespace tmkoc.bouncetorescue
 {
     public class StoryController : MonoBehaviour
     {
         [Header("Story Data")]
         [SerializeField] private StoryData storyData;
+        [Tooltip("Ending story, played after the last rescue (PlayOutro).")]
+        [SerializeField] private StoryData outroData;
 
        /* [Header("Root Canvas Group — assign the CanvasGroup on the story prefab root")]
         [SerializeField] private CanvasGroup rootCanvasGroup;*/
@@ -20,6 +22,21 @@ namespace tmkoc.temp
         public Action OnStoryFinished;
         private int  _slideIndex;
         private bool _isSkipped;
+        private bool _outro;
+        private Action _outroDone;
+
+        public bool HasOutro => outroData != null && outroData.slides != null && outroData.slides.Length > 0;
+
+        /// <summary>Show the ending story, then call onDone (the opening story's OnStoryFinished is not raised).</summary>
+        public void PlayOutro(Action onDone)
+        {
+            _outro = true;
+            _outroDone = onDone;
+            if (gameObject.activeSelf) gameObject.SetActive(false);
+            gameObject.SetActive(true);   // OnEnable starts the slides
+        }
+
+        private StoryData Current => _outro ? outroData : storyData;
 
         private void Awake()
         {
@@ -49,19 +66,21 @@ namespace tmkoc.temp
         }
         private IEnumerator PlayRoutine()
         {
-            if (storyData == null || storyData.slides == null || storyData.slides.Length == 0)
+            StoryData data = Current;
+            if (data == null || data.slides == null || data.slides.Length == 0)
             {
                 Finish(); yield break;
             }
-            while (_slideIndex < storyData.slides.Length && !_isSkipped)
+            while (_slideIndex < data.slides.Length && !_isSkipped)
             {
-                var slide = storyData.slides[_slideIndex];              
+                var slide = data.slides[_slideIndex];
                 storyUI?.ShowSlide(slide);
                 storyAnimator?.AnimateSlideIn(slide.transitionIn);
-                float dur = 3f;//GameManager.Instance.SoundManager.PlayIntroSlide(_slideIndex);
+                float dur = _outro ? GameManager.Instance.SoundManager.PlayOutroSlide(_slideIndex)
+                                   : GameManager.Instance.SoundManager.PlayIntroSlide(_slideIndex);
                 if (dur < 2)
                 {
-                    dur = 3;
+                    dur = Mathf.Max(3f, slide.displayDuration);
                 }
                 yield return new WaitForSeconds(dur+0.5f);
                 if (_isSkipped) break;
@@ -73,6 +92,15 @@ namespace tmkoc.temp
         }
         private void Finish()
         {
+            if (_outro)
+            {
+                _outro = false;
+                Action done = _outroDone;
+                _outroDone = null;
+                gameObject.SetActive(false);
+                done?.Invoke();
+                return;
+            }
             OnStoryFinished?.Invoke();
         }
     }

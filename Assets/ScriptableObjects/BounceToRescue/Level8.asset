@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
+  m_Name: Level8
+  m_EditorClassIdentifier: 
+  title: Bounce Back to the Button
+  objective: Bank the ball back towards the shielded train-gate release.
+  tip: The angled panel is fixed. Use it to send the ball back to the button.
+  reward: 0
+  rewardTitle: Bank Shot
+  character: 0
+  mechanism: 5
+  launcher: {x: 150, y: 250}
+  pads:
+  - x: 470
+    y: 520
+    w: 190
+    h: 20
+    angle: 0
+    bounce: 0.86
+    color: 0
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+    lift:
+      enabled: 0
+      y0: 0
+      y1: 0
+  blocks:
+  - x: 650
+    y: 580
+    w: 60
+    h: 190
+    bounce: 0.5
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  panels:
+  - x: 900
+    y: 200
+    w: 260
+    h: 22
+    angle: 0.62
+    bounce: 0.8
+    color: 2
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+    lift:
+      enabled: 0
+      y0: 0
+      y1: 0
+  barriers: []
+  targets:
+  - id: t
+    x: 790
+    y: 545
+    r: 42
+    number: 0
+    needs: 
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  finalTarget: t
+  cableToX: 1130
+  hintStage1:
+    valid: 1
+    angleDeg: 28
+    power: 0.34
+    phase: 0
+  hintStage2:
+    valid: 0
+    angleDeg: 0
+    power: 0
+    phase: 0

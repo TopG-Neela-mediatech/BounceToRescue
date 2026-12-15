@@ -1,0 +1,709 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Text;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace tmkoc.bouncetorescue.EditorTools
+{
+    /// <summary>
+    /// Builds the Bounce to the Rescue gameplay scene (landscape, UI only) and its ten LevelData assets (the GDD course
+    /// numbers) with placeholder art (Assets/ImportedAssets/0GameAssets/BounceToRescue/Placeholder, drawn by PlaceholderArtGenerator).
+    /// Tools > Bounce To Rescue > Build Scene. Safe to re-run: it rebuilds MainCanvas and Scripts and overwrites the generated
+    /// assets; the Playschool back button, Others and the story canvas are kept. Same hierarchy as Melt The Ice / Robot Rescue:
+    /// BGPanel / LevelMain/PlayArea / HUD + panels, Scripts (GameManager, LevelManager, mission, SoundManager).
+    /// </summary>
+    public static class BounceToRescueSceneBuilder
+    {
+        private const string Placeholder = PlaceholderArtGenerator.Folder;
+        private const string NewUI = "Assets/ImportedAssets/NewUI/";
+        private const string DataFolder = "Assets/ScriptableObjects/BounceToRescue";
+        private const string FontPath = "Assets/APIs/PlayschoolFonts/Poppins/Poppins-SemiBold SDF.asset";
+        private const string ShinePath = "Assets/ImportedAssets/0GameAssets/EndPanelAssets/Shine.png";
+        private const string WinLosePrefab = "Assets/Prefabs/WinLosePanelCanvas.prefab";
+        private const string PillWide = NewUI + "Frame 1171276660.png";   // 1000x230 white pill
+        private const string PanelFrame = NewUI + "Frame 1171276659.png"; // 475x285 white rounded panel
+        private const string ResumeButton = "Assets/ImportedAssets/EndPanelAsstes/NextButton.png";
+
+        private static readonly Color Ink = new Color32(0x00, 0x84, 0xF0, 255);   // #0084F0, the Playschool text blue
+        private static readonly Color Orange = new Color32(0xFF, 0x80, 0x00, 255); // the back-button orange
+        private static TMP_FontAsset font;
+
+        private static readonly Dictionary<string, Vector4> SliceBorders = new Dictionary<string, Vector4>
+        {
+            { PillWide, new Vector4(115, 115, 115, 115) },
+            { PanelFrame, new Vector4(70, 70, 70, 70) },
+        };
+
+        [MenuItem("Tools/Bounce To Rescue/Build Scene")]
+        public static void Build()
+        {
+            ConfigurePlayer();
+            if (AssetDatabase.LoadAssetAtPath<Sprite>(Placeholder + "ui_rounded.png") == null) PlaceholderArtGenerator.Generate();
+            foreach (var kv in SliceBorders) SetBorder(kv.Key, kv.Value);
+            font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            LevelData[] levels = BuildLevels();
+            StoryData story = BuildStory();
+            StoryData outro = BuildOutro();
+
+            GameObject mainCanvas = FindRoot("MainCanvas");
+            Transform backButton = FindDeep(mainCanvas.transform, "PlayschoolBackButton");
+            backButton.SetParent(null, false);
+            for (int i = mainCanvas.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(mainCanvas.transform.GetChild(i).gameObject);
+
+            GameObject oldScripts = FindRoot("Scripts");
+            if (oldScripts != null) Object.DestroyImmediate(oldScripts);
+
+            Canvas canvas = mainCanvas.GetComponent<Canvas>();
+            canvas.sortingOrder = 0;
+            ConfigureScaler(mainCanvas.GetComponent<CanvasScaler>());
+
+            var refs = new Refs();
+            BuildCanvas(mainCanvas.transform, backButton, refs);
+            BuildScripts(refs);
+            SetupStory(story, outro, refs);
+            WireAll(refs, levels, mainCanvas);
+
+            ArrangeRoots();
+            EditorSceneManager.MarkSceneDirty(mainCanvas.scene);
+            EditorSceneManager.SaveScene(mainCanvas.scene);
+            Debug.Log("[BounceToRescueSceneBuilder] Scene built.\n" + AuditAspects());
+        }
+
+        private static void ConfigureScaler(CanvasScaler scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 1f;   // height: every landscape phone is 1080 units tall, TabSwitcher fits narrower tablets
+        }
+
+        #region Assets
+        private static void ConfigurePlayer()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        }
+
+        private static void SetBorder(string path, Vector4 border)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) { Debug.LogError("Missing texture " + path); return; }
+            bool dirty = false;
+            if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
+            if (importer.spriteBorder != border) { importer.spriteBorder = border; dirty = true; }
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            if (settings.spriteMeshType != SpriteMeshType.FullRect) { settings.spriteMeshType = SpriteMeshType.FullRect; importer.SetTextureSettings(settings); dirty = true; }
+            if (dirty) importer.SaveAndReimport();
+        }
+
+        private static Sprite S(string path)
+        {
+            Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null)
+                foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(path)) if (o is Sprite sp) { sprite = sp; break; }
+            if (sprite == null) Debug.LogError("Missing sprite " + path);
+            return sprite;
+        }
+        private static Sprite P(string name) => S(Placeholder + name + ".png");
+
+        private static Vector2 Fit(Sprite sprite, Vector2 box)
+        {
+            if (sprite == null) return box;
+            float aspect = sprite.rect.width / sprite.rect.height;
+            return box.x / box.y > aspect ? new Vector2(box.y * aspect, box.y) : new Vector2(box.x, box.x / aspect);
+        }
+
+        private static T CreateOrReplace<T>(string path) where T : ScriptableObject
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ScriptableObjects")) AssetDatabase.CreateFolder("Assets", "ScriptableObjects");
+            if (!AssetDatabase.IsValidFolder(DataFolder)) AssetDatabase.CreateFolder("Assets/ScriptableObjects", "BounceToRescue");
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<T>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            return asset;
+        }
+        #endregion
+
+        #region Levels (numbers from the GDD prototype "Bounce to the Rescue.html", game units, y down)
+        private static PadSpec Pad(float x, float y, float w, float h, float e, PadColor color, MoveSpec move = default, LiftSpec lift = default, float angle = 0f)
+            => new PadSpec { x = x, y = y, w = w, h = h, bounce = e, color = color, move = move, lift = lift, angle = angle };
+        private static BlockSpec Blk(float x, float y, float w, float h, float e, MoveSpec move = default)
+            => new BlockSpec { x = x, y = y, w = w, h = h, bounce = e, move = move };
+        private static TargetSpec Tgt(string id, float x, float y, float r, int number = 0, string needs = null, MoveSpec move = default)
+            => new TargetSpec { id = id, x = x, y = y, r = r, number = number, needs = needs, move = move };
+        private static MoveSpec Mv(MoveAxis axis, float a, float b, float travel, float dwell) => MoveSpec.Move(axis, a, b, travel, dwell);
+        private static LiftSpec Lift(float y0, float y1) => new LiftSpec { enabled = true, y0 = y0, y1 = y1 };
+
+        // Shots found by the editor solver (Tools > Bounce To Rescue > Solve Hint Shots): angle (deg), power, release phase.
+        // Stage 1 / stage 2 per level. Filled in after solving; an empty entry falls back to a generic shot in the demo.
+        private static readonly Dictionary<int, (HintShot s1, HintShot s2)> Hints = new Dictionary<int, (HintShot, HintShot)>
+        {
+            // HINTS-BEGIN
+            { 1, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.42f, phase = 0.00f }, default) },
+            { 2, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, default) },
+            { 3, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
+            { 4, (new HintShot { valid = true, angleDeg = 52.0f, power = 0.38f, phase = 0.00f }, default) },
+            { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 77.5f, power = 0.78f, phase = 0.00f }) },
+            { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
+            { 7, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.78f, phase = 0.00f }, default) },
+            { 8, (new HintShot { valid = true, angleDeg = 28.0f, power = 0.34f, phase = 0.00f }, default) },
+            { 9, (new HintShot { valid = true, angleDeg = 76.0f, power = 0.70f, phase = 0.00f }, default) },
+            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 40.0f, power = 0.34f, phase = 6.60f }) },
+            // HINTS-END
+        };
+
+        private static LevelData[] BuildLevels()
+        {
+            var levels = new LevelData[10];
+            LevelData L(int n, string title, string objective, string tip, string rewardTitle, RewardKind kind, CharacterKind who, MechanismKind mech, float launcherY, float cableX = 1130f)
+            {
+                var d = CreateOrReplace<LevelData>($"{DataFolder}/Level{n}.asset");
+                d.title = title; d.objective = objective; d.tip = tip; d.rewardTitle = rewardTitle; d.reward = kind;
+                d.character = who; d.mechanism = mech;
+                d.launcher = new Vector2(150f, launcherY); d.cableToX = cableX;
+                d.pads = new PadSpec[0]; d.blocks = new BlockSpec[0]; d.panels = new PadSpec[0]; d.barriers = new BlockSpec[0]; d.targets = new TargetSpec[0];
+                d.finalTarget = "t";
+                if (Hints.TryGetValue(n, out var h)) { d.hintStage1 = h.s1; d.hintStage2 = h.s2; }
+                else { d.hintStage1 = default; d.hintStage2 = default; }
+                levels[n - 1] = d;
+                return d;
+            }
+
+            var l = L(1, "Lower Teddy's Lift", "Hit the release target to lower Teddy safely.", "Pull the ball back and let go. The green button only works on a bounced ball, so use the purple pad!",
+                "First Bounce", RewardKind.Sticker, CharacterKind.Bear, MechanismKind.Lift, 250f);
+            l.pads = new[] { Pad(540, 520, 210, 20, .86f, PadColor.Purple) };
+            l.targets = new[] { Tgt("t", 880, 400, 44) };
+
+            l = L(2, "Lower the Puppy's Bridge", "Reach the button that lowers the puppy's bridge.", "One shot, two bounces. Aim so the first bounce carries the ball to the second pad.",
+                "Double Bounce", RewardKind.Sticker, CharacterKind.Puppy, MechanismKind.Bridge, 250f);
+            l.pads = new[] { Pad(430, 500, 190, 20, .86f, PadColor.Purple), Pad(760, 560, 190, 20, .86f, PadColor.Purple) };
+            l.targets = new[] { Tgt("t", 1000, 410, 44) };
+
+            l = L(3, "Clear the Obstacle", "Bounce over the low obstacle and open the toy duck's canal gate.", "Get enough height to clear the block, but not so much that you overshoot.",
+                "Bounce Explorer", RewardKind.Sticker, CharacterKind.Duck, MechanismKind.Canal, 230f);
+            l.pads = new[] { Pad(470, 520, 190, 20, .9f, PadColor.Orange) };
+            l.blocks = new[] { Blk(790, 610, 80, 130, .5f) };
+            l.targets = new[] { Tgt("t", 960, 560, 44) };
+
+            l = L(4, "Time the Kitten Rescue", "Pass the opening and hit the kitten basket's release target.", "Watch the moving barrier. Release so the ball arrives when the way is clear.",
+                "Perfect Timing", RewardKind.Sticker, CharacterKind.Kitten, MechanismKind.Basket, 250f);
+            l.pads = new[] { Pad(400, 500, 170, 20, .86f, PadColor.Purple), Pad(700, 540, 170, 20, .86f, PadColor.Purple) };
+            l.barriers = new[] { Blk(860, 430, 34, 230, .55f, Mv(MoveAxis.Y, 330, 520, 2.6f, .7f)) };
+            l.targets = new[] { Tgt("t", 990, 470, 44) };
+
+            l = L(5, "Open the Final Rescue Gate", "Hit target 1 to restore the route, then target 2 to open the gate.", "Hit target 1 first. The second pad will rise, then a new ball loads.",
+                "Bounce Rescue Hero", RewardKind.Badge, CharacterKind.Explorer, MechanismKind.Gate, 250f);
+            l.pads = new[] { Pad(420, 520, 190, 20, .86f, PadColor.Purple), Pad(730, 560, 180, 20, .86f, PadColor.Orange, default, Lift(720, 560)) };
+            l.barriers = new[] { Blk(880, 430, 34, 200, .55f, Mv(MoveAxis.Y, 350, 510, 2.6f, .7f)) };
+            l.targets = new[] { Tgt("t1", 640, 380, 40, 1), Tgt("t2", 1010, 480, 42, 2, "t1") };
+            l.finalTarget = "t2";
+
+            l = L(6, "Three Bounces to Safety", "Complete the longer bounce chain to lower the hedgehog's bridge.", "Plan past the first bounce. Three pads, one shot!",
+                "Triple Bounce", RewardKind.Sticker, CharacterKind.Hedgehog, MechanismKind.Bridge, 250f);
+            l.pads = new[] { Pad(380, 500, 170, 20, .86f, PadColor.Purple), Pad(620, 560, 170, 20, .86f, PadColor.Purple), Pad(860, 520, 130, 20, .86f, PadColor.Purple) };
+            l.blocks = new[] { Blk(500, 628, 60, 70, .5f), Blk(740, 628, 60, 70, .5f) };
+            l.targets = new[] { Tgt("t", 1030, 400, 42) };
+
+            l = L(7, "Catch the Moving Pad", "Intercept the moving pad and complete the fox rescue route.", "The pad pauses at each end. Aim for where it will be!",
+                "Moving Pad Pilot", RewardKind.Sticker, CharacterKind.Fox, MechanismKind.Basket, 250f);
+            l.pads = new[] { Pad(420, 500, 160, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 320, 540, 3.2f, 1.0f)), Pad(800, 540, 170, 20, .86f, PadColor.Purple) };
+            l.blocks = new[] { Blk(640, 620, 70, 90, .5f) };
+            l.targets = new[] { Tgt("t", 1010, 430, 44) };
+
+            l = L(8, "Bounce Back to the Button", "Bank the ball back towards the shielded train-gate release.", "The angled panel is fixed. Use it to send the ball back to the button.",
+                "Bank Shot", RewardKind.Sticker, CharacterKind.Bear, MechanismKind.Train, 250f);
+            l.pads = new[] { Pad(470, 520, 190, 20, .86f, PadColor.Purple) };
+            l.blocks = new[] { Blk(650, 580, 60, 190, .5f) };
+            l.panels = new[] { Pad(900, 200, 260, 22, .8f, PadColor.Blue, default, default, .62f) };
+            l.targets = new[] { Tgt("t", 790, 545, 42) };
+
+            l = L(9, "Hit the Moving Release", "Intercept the rabbit basket's release target.", "Two things move. Pick a moment so the ball meets the target in time.",
+                "Perfect Intercept", RewardKind.Sticker, CharacterKind.Rabbit, MechanismKind.Basket, 250f);
+            l.pads = new[] { Pad(400, 500, 170, 20, .86f, PadColor.Purple), Pad(690, 540, 170, 20, .86f, PadColor.Purple) };
+            l.barriers = new[] { Blk(830, 440, 36, 200, .55f, Mv(MoveAxis.X, 790, 880, 3.0f, .7f)) };
+            l.targets = new[] { Tgt("t", 1000, 440, 44, 0, null, Mv(MoveAxis.Y, 340, 520, 3.0f, 1.0f)) };
+
+            l = L(10, "Open the Main Rescue Gate", "Restore the main course and release Teddy and the puppy.", "Target 1 first. Then use three pads, catch the moving one, and pass the barrier.",
+                "Master Bounce Rescuer", RewardKind.Badge, CharacterKind.Both, MechanismKind.MainGate, 250f, 1150f);
+            l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(600, 570, 160, 20, .86f, PadColor.Orange, default, Lift(730, 570)), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
+            l.barriers = new[] { Blk(960, 450, 34, 190, .55f, Mv(MoveAxis.Y, 350, 520, 2.6f, .7f)) };
+            l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1040, 470, 40, 2, "t1") };
+            l.finalTarget = "t2";
+
+            foreach (LevelData d in levels) EditorUtility.SetDirty(d);
+            AssetDatabase.SaveAssets();
+            return levels;
+        }
+
+        // Captions match the voice lines slide1-3 / outro1 in AudioXL (Docs/Tools/make_audio_script.py).
+        private static StoryData BuildStory() => BuildStoryData("BounceToRescueStory", new (string, string)[]
+        {
+            (Placeholder + "story_1.png", "Oh no! The toy park's rescue machines stopped working!"),
+            (Placeholder + "story_2.png", "Our friends are waiting for help. Follow the cable to the big green button!"),
+            (Placeholder + "story_3.png", "Pull back the ball and let go. Bounce it on the pads to hit the button!"),
+        });
+
+        // Ending story: after the last rescue, before the game-end panel.
+        private static StoryData BuildOutro() => BuildStoryData("BounceToRescueOutro", new (string, string)[]
+        {
+            (Placeholder + "story_1.png", "Hooray! Teddy, the puppy and all our friends are rescued! You are a Bounce Rescue Hero!"),
+        });
+
+        private static StoryData BuildStoryData(string assetName, (string fg, string caption)[] slides)
+        {
+            var story = CreateOrReplace<StoryData>(DataFolder + "/" + assetName + ".asset");
+            story.slides = new StorySlide[slides.Length];
+            for (int i = 0; i < slides.Length; i++)
+            {
+                story.slides[i] = new StorySlide
+                {
+                    backgroundSprite = P("bg_park"),
+                    foregroundSprite = S(slides[i].fg),
+                    captionText = slides[i].caption,
+                    displayDuration = 4f,
+                    transitionIn = SlideTransitionType.FadeIn,
+                    transitionOut = SlideTransitionType.FadeOut
+                };
+            }
+            story.isSkippable = true;
+            EditorUtility.SetDirty(story);
+            return story;
+        }
+        #endregion
+
+        #region Hierarchy
+        private class Refs
+        {
+            public RectTransform playArea, hud, topBar, course, hand;
+            public CourseView courseView; public MechanismView mechanism; public LaunchDragHandle dragHandle; public Image dragArea;
+            public Button backButton;
+            public GameObject stagesRoot;
+            public TextMeshProUGUI livesText;
+            public RectTransform livesPanel, livesHeart;
+            public Image[] pipFill; public Image flag;
+                        public RectTransform confettiLayer; public ConfettiBurst confetti;
+            public GameManager gameManager; public LevelManager levelManager; public SoundManager soundManager;
+            public BounceMissionController mission; public TutorialController tutorial; public HUDController hudController;
+            public StoryController story;
+        }
+
+        private const float IconSize = 115f, TopBarH = 124f;
+
+        private static void BuildCanvas(Transform canvas, Transform backButton, Refs r)
+        {
+            // BGPanel: a plain fill behind everything (grass-coloured, so nothing ever shows black on odd screens).
+            RectTransform bgPanel = Stretch(Node("BGPanel", canvas));
+            Image fill = Img("Background", bgPanel, null, Vector2.zero, Vector2.zero);
+            Stretch(fill.rectTransform);
+            fill.color = new Color32(0x8F, 0xD8, 0xFF, 255);
+
+            // The park picture lives inside the PlayArea so the ground always lines up with the course (also when tablets
+            // scale it); its extended edges cover the rest of any screen.
+            RectTransform levelMain = Stretch(Node("LevelMain", canvas));
+            r.playArea = Node("PlayArea", levelMain, Vector2.zero, new Vector2(1280, 720));
+            Img("ArenaBackground", r.playArea, P("bg_park"), Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, PlaceholderArtGenerator.BgH));
+            r.course = Stretch(Node("Course", r.playArea));
+            r.courseView = r.course.gameObject.AddComponent<CourseView>();
+            r.mechanism = r.course.gameObject.AddComponent<MechanismView>();
+
+            Image drag = r.dragArea = Img("DragArea", r.playArea, null, Vector2.zero, Vector2.zero, raycast: true);
+            Stretch(drag.rectTransform);
+            drag.color = new Color(1f, 1f, 1f, 0f);
+            r.dragHandle = drag.gameObject.AddComponent<LaunchDragHandle>();
+
+            Image hand = Img("TutorialHand", r.playArea, S(NewUI + "TutorialHand.png"), Vector2.zero, new Vector2(120, 120));
+            hand.rectTransform.pivot = new Vector2(0.38f, 0.97f);
+            r.hand = hand.rectTransform;
+
+            BuildHud(canvas, backButton, r);
+            r.confettiLayer = Stretch(Node("ConfettiLayer", canvas));
+            r.confetti = r.confettiLayer.gameObject.AddComponent<ConfettiBurst>();
+        }
+
+        private static void BuildHud(Transform canvas, Transform backButton, Refs r)
+        {
+            r.hud = Stretch(Node("HUD", canvas));
+            r.hud.gameObject.AddComponent<SafeAreaFitter>();
+
+            // One row: back (left), lives (right), at the top of the safe area.
+            r.topBar = Node("TopBar", r.hud, Vector2.zero, new Vector2(0, TopBarH));
+            r.topBar.anchorMin = new Vector2(0f, 1f); r.topBar.anchorMax = new Vector2(1f, 1f); r.topBar.pivot = new Vector2(0.5f, 1f);
+            r.topBar.anchoredPosition = Vector2.zero;
+            r.topBar.sizeDelta = new Vector2(0f, TopBarH);
+
+            backButton.SetParent(r.topBar, false);
+            backButton.name = "PlayschoolBackButton";
+            var backImg = backButton.GetComponent<Image>();
+            backImg.sprite = S(NewUI + "BackButton.png");
+            backImg.preserveAspect = true;
+            var backRt = (RectTransform)backButton;
+            backRt.anchorMin = backRt.anchorMax = new Vector2(0f, 0.5f); backRt.pivot = new Vector2(0f, 0.5f);
+            backRt.anchoredPosition = new Vector2(60f, -50f);   // user-tuned in the scene
+            backRt.sizeDelta = Fit(backImg.sprite, new Vector2(IconSize, IconSize));
+            r.backButton = backButton.GetComponent<Button>();
+
+            // Lives (top-right, as in Melt The Ice): a heart and the lives left (3 per level, only go down).
+            Image lives = Sliced("LivesPanel", r.topBar, S(PillWide), Vector2.zero, new Vector2(250, 115), 230f / 115f);   // user-tuned size
+            lives.rectTransform.anchorMin = lives.rectTransform.anchorMax = lives.rectTransform.pivot = new Vector2(1f, 0.5f);
+            lives.rectTransform.anchoredPosition = new Vector2(-75f, -50f);   // user-tuned
+            r.livesPanel = lives.rectTransform;
+            r.livesHeart = Img("Heart", lives.rectTransform, S(NewUI + "lifebutton.png"), new Vector2(-50, 0), new Vector2(84, 84)).rectTransform;
+            r.livesText = Txt("Count", lives.rectTransform, "3", new Vector2(50, 0), new Vector2(100, 100), 65, Ink);
+
+            BuildStages(r);
+        }
+
+        // Levels 5 and 10: two numbered target pips and the finish flag (shown only on those levels).
+        private static void BuildStages(Refs r)
+        {
+            Image bar = Sliced("Stages", r.hud, S(PillWide), Vector2.zero, new Vector2(360, 84), 230f / 84f);
+            bar.rectTransform.anchorMin = bar.rectTransform.anchorMax = bar.rectTransform.pivot = new Vector2(0.5f, 1f);
+            bar.rectTransform.anchoredPosition = new Vector2(0f, -(TopBarH + 6f));
+            r.stagesRoot = bar.gameObject;
+            r.pipFill = new Image[2];
+            for (int i = 0; i < 2; i++)
+            {
+                Image pipBg = Img("Pip" + (i + 1), bar.rectTransform, P("ui_circle"), new Vector2(-105 + i * 105, 0), new Vector2(56, 56));
+                pipBg.color = new Color32(0x1C, 0x33, 0x66, 255);
+                Image fill = Img("Fill", pipBg.rectTransform, P("ui_circle"), Vector2.zero, new Vector2(44, 44));
+                r.pipFill[i] = fill;
+                Txt("Number", fill.rectTransform, (i + 1).ToString(), Vector2.zero, new Vector2(44, 44), 30, new Color32(0x2B, 0x21, 0x50, 255));
+                Img("Arrow", bar.rectTransform, P("ui_triangle"), new Vector2(-52 + i * 105, 0), new Vector2(22, 22)).color = new Color32(0x6B, 0x8F, 0xC9, 255);
+            }
+            Image flagBg = Img("FlagBg", bar.rectTransform, P("ui_circle"), new Vector2(105, 0), new Vector2(56, 56));
+            flagBg.color = new Color32(0x1C, 0x33, 0x66, 255);
+            Image pole = Img("Pole", flagBg.rectTransform, null, new Vector2(-8, 0), new Vector2(4, 30));
+            pole.color = Color.white;
+            r.flag = Img("Flag", flagBg.rectTransform, P("ui_triangle"), new Vector2(4, 6), new Vector2(22, 22));
+            r.flag.color = new Color32(0x9F, 0xC8, 0xF5, 255);
+        }
+
+        #endregion
+
+        #region Scripts + wiring
+        private static void BuildScripts(Refs r)
+        {
+            Transform scripts = new GameObject("Scripts").transform;
+            T Add<T>(string name) where T : Component
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(scripts, false);
+                return go.AddComponent<T>();
+            }
+            r.gameManager = Add<GameManager>("GameManager");
+            r.levelManager = Add<LevelManager>("LevelManager");
+            r.mission = Add<BounceMissionController>("BounceMissionController");
+            r.tutorial = Add<TutorialController>("TutorialController");
+            r.soundManager = Add<SoundManager>("SoundManager");
+
+            // Sound is only scaffolded: the two sources exist, no music and no SFX clips are assigned yet
+            // (AudioXL/Bounce To The Rescue - Audio Script.md lists every clip to supply).
+            AudioSource bgm = new GameObject("BGMSource").AddComponent<AudioSource>();
+            bgm.transform.SetParent(r.soundManager.transform, false);
+            bgm.loop = true; bgm.playOnAwake = false; bgm.volume = 0.45f;
+            AudioSource sfx = new GameObject("SFXSource").AddComponent<AudioSource>();
+            sfx.transform.SetParent(r.soundManager.transform, false);
+            sfx.playOnAwake = false;
+            Bind(r.soundManager, ("bgmSource", bgm), ("sfxSource", sfx));
+            var so = new SerializedObject(r.soundManager);
+            so.FindProperty("sfxData").arraySize = 0;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetupStory(StoryData story, StoryData outro, Refs r)
+        {
+            GameObject root = FindRoot("StoryCanvas_Root");
+            if (root == null) return;
+            r.story = root.GetComponent<StoryController>();
+            Bind(r.story, ("storyData", story), ("outroData", outro));
+            root.GetComponent<Canvas>().sortingOrder = 10;
+            ConfigureScaler(root.GetComponent<CanvasScaler>());
+            foreach (TextMeshProUGUI t in root.GetComponentsInChildren<TextMeshProUGUI>(true)) t.font = font;
+
+            // Landscape layout, all on top of the park background: the storyboard picture (aspect kept) in the middle,
+            // the caption straight on the BG under it (no card), dots under that.
+            Transform fg = FindDeep(root.transform, "Image_Foreground");
+            if (fg != null)
+            {
+                var rt = (RectTransform)fg;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0, 110);
+                rt.sizeDelta = new Vector2(1200, 700);
+                var img = fg.GetComponent<Image>();
+                img.preserveAspect = true;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(img);
+            }
+            Transform cap = FindDeep(root.transform, "Caption_BG");
+            if (cap != null)
+            {
+                var rt = (RectTransform)cap;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(0, 70);
+                rt.sizeDelta = new Vector2(1500, 190);
+                var card = cap.GetComponent<Image>();
+                if (card != null)
+                {
+                    card.color = new Color(1f, 1f, 1f, 0f);   // invisible: the text is drawn on the game BG
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(card);
+                }
+                PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
+            }
+            Transform capText = FindDeep(root.transform, "Text_Caption");
+            if (capText != null)
+            {
+                var t = capText.GetComponent<TextMeshProUGUI>();
+                t.font = font;
+                t.color = Ink;
+                t.enableAutoSizing = true; t.fontSizeMin = 30; t.fontSizeMax = 54;
+                t.alignment = TextAlignmentOptions.Center;
+                t.textWrappingMode = TextWrappingModes.Normal;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+            }
+            Transform dots = FindDeep(root.transform, "Panel_SlideDots");
+            if (dots != null)
+            {
+                var rt = (RectTransform)dots;
+                rt.anchorMin = new Vector2(0.35f, 0.02f); rt.anchorMax = new Vector2(0.65f, 0.06f);
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
+            }
+
+            Transform skip = FindDeep(root.transform, "Button_Skip");
+            if (skip != null)
+            {
+                var skipImg = skip.GetComponent<Image>();
+                skipImg.sprite = S(NewUI + "skip1.png");
+                skipImg.type = Image.Type.Simple;
+                skipImg.color = Color.white;
+                skipImg.preserveAspect = true;
+                var rt = (RectTransform)skip;
+                Corner(rt, new Vector2(1f, 1f), new Vector2(-36f, -8f));
+                rt.sizeDelta = Fit(skipImg.sprite, new Vector2(110, 110));
+                PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(skipImg);
+                foreach (TextMeshProUGUI t in skip.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
+                if (skip.GetComponent<SafeAreaFitter>() == null)
+                {
+                    var f = skip.gameObject.AddComponent<SafeAreaFitter>();
+                    var so = new SerializedObject(f);
+                    so.FindProperty("mode").enumValueIndex = (int)SafeAreaFitter.Mode.PushIn;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            foreach (Image img in root.GetComponentsInChildren<Image>(true))
+            {
+                if (img.type != Image.Type.Simple || img.transform == skip) continue;
+                var rt = img.rectTransform;
+                bool fullScreen = rt.anchorMin == Vector2.zero && rt.anchorMax == Vector2.one;
+                if (img.name.Contains("Background") && fullScreen) Envelope(img);
+                else if (img.sprite != null || img.name == "Image_Foreground") img.preserveAspect = true;
+            }
+            root.SetActive(false); // LevelManager turns it on for a first launch
+        }
+
+        private static void WireAll(Refs r, LevelData[] levels, GameObject mainCanvas)
+        {
+            Bind(r.gameManager, ("levelManager", r.levelManager), ("soundManager", r.soundManager), ("missionController", r.mission));
+            Bind(r.levelManager, ("playSchoolBackButton", r.backButton), ("storyController", r.story),
+                ("winLosePanelFallbackPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(WinLosePrefab)));
+            BindArray(r.levelManager, "levels", levels);
+
+            Bind(r.mission, ("course", r.courseView), ("mechanism", r.mechanism), ("hud", r.hudController),
+                ("confetti", r.confetti), ("tutorial", r.tutorial));
+            Bind(r.courseView, ("playArea", r.playArea), ("course", r.course),
+                ("rounded", P("ui_rounded")), ("circle", P("ui_circle")), ("triangle", P("ui_triangle")), ("fontAsset", font));
+            BindArray(r.courseView, "characters", P("char_bear"), P("char_puppy"), P("char_duck"), P("char_kitten"), P("char_rabbit"),
+                P("char_fox"), P("char_hedgehog"), P("char_explorer"));
+            Bind(r.mechanism, ("course", r.courseView));
+            Bind(r.dragHandle, ("mission", r.mission));
+            Bind(r.tutorial, ("mission", r.mission), ("course", r.courseView), ("playArea", r.playArea), ("hand", r.hand));
+
+            Bind(r.confetti, ("layer", r.confettiLayer));
+            BindArray(r.confetti, "shapes", null, null, P("ui_circle"));
+
+            // HUD / reward components sit on their panels.
+            r.hudController = r.hud.gameObject.AddComponent<HUDController>();
+            Bind(r.hudController, ("livesPanel", r.livesPanel), ("heart", r.livesHeart), ("livesText", r.livesText), ("stagesRoot", r.stagesRoot), ("flag", r.flag));
+            BindArray(r.hudController, "pipFill", r.pipFill[0], r.pipFill[1]);
+            Bind(r.mission, ("hud", r.hudController));
+
+
+            TabSwitcher tab = mainCanvas.GetComponent<TabSwitcher>() ?? mainCanvas.AddComponent<TabSwitcher>();
+            Bind(tab, ("canvasRect", (RectTransform)mainCanvas.transform));
+            BindArray(tab, "scaleTargets", r.playArea);
+            var tso = new SerializedObject(tab);
+            tso.FindProperty("designSize").vector2Value = new Vector2(1920f, 1080f);
+            tso.ApplyModifiedPropertiesWithoutUndo();
+
+            foreach (TextMeshProUGUI t in mainCanvas.GetComponentsInChildren<TextMeshProUGUI>(true)) t.font = font;
+
+            // Start states
+            r.hand.gameObject.SetActive(false);
+            r.stagesRoot.SetActive(false);
+        }
+
+        private static void ArrangeRoots()
+        {
+            string[] order = { "Others", "MainCanvas", "StoryCanvas_Root", "Scripts" };
+            for (int i = 0; i < order.Length; i++)
+            {
+                GameObject go = FindRoot(order[i]);
+                if (go != null) go.transform.SetSiblingIndex(i);
+            }
+        }
+
+        private static GameObject FindRoot(string name)
+        {
+            foreach (GameObject go in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                if (go.name == name) return go;
+            return null;
+        }
+        #endregion
+
+        #region Aspect audit
+        [MenuItem("Tools/Bounce To Rescue/Audit Image Aspects")]
+        public static void AuditMenu() => Debug.Log(AuditAspects());
+
+        public static string AuditAspects()
+        {
+            var sb = new StringBuilder("[Aspect audit] ");
+            int bad = 0, checkedCount = 0;
+            foreach (string rootName in new[] { "MainCanvas", "StoryCanvas_Root" })
+            {
+                GameObject root = FindRoot(rootName);
+                if (root == null) continue;
+                foreach (Image img in root.GetComponentsInChildren<Image>(true))
+                {
+                    if (img.sprite == null || img.type == Image.Type.Sliced || img.type == Image.Type.Tiled) continue;
+                    if (img.GetComponent<AspectRatioFitter>() != null) continue;
+                    checkedCount++;
+                    Vector2 size = img.rectTransform.rect.size;
+                    if (size.x <= 0 || size.y <= 0) continue;
+                    float spriteAspect = img.sprite.rect.width / img.sprite.rect.height;
+                    float rectAspect = size.x / size.y;
+                    if (Mathf.Abs(rectAspect - spriteAspect) / spriteAspect > 0.02f && !img.preserveAspect)
+                    {
+                        sb.Append($"\n  {Path(img.transform)} rect {rectAspect:0.00} vs sprite {spriteAspect:0.00} STRETCHED");
+                        bad++;
+                    }
+                }
+            }
+            sb.Insert(0, bad == 0 ? $"OK - {checkedCount} images, none stretched." : $"{bad} stretched image(s).");
+            return sb.ToString();
+        }
+
+        private static string Path(Transform t) => t.parent == null ? t.name : Path(t.parent) + "/" + t.name;
+        #endregion
+
+        #region Helpers
+        private static RectTransform Node(string name, Transform parent, Vector2? pos = null, Vector2? size = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.layer = LayerMask.NameToLayer("UI");
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos ?? Vector2.zero;
+            rt.sizeDelta = size ?? new Vector2(100, 100);
+            return rt;
+        }
+
+        private static RectTransform Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            return rt;
+        }
+
+        private static void Corner(RectTransform rt, Vector2 anchor, Vector2 pos)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+        }
+
+        private static Image Img(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 box, bool raycast = false)
+        {
+            RectTransform rt = Node(name, parent, pos, sprite != null ? Fit(sprite, box) : box);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = sprite != null;
+            img.raycastTarget = raycast;
+            return img;
+        }
+
+        private static Image Sliced(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size, float pixelsPerUnitMultiplier)
+        {
+            RectTransform rt = Node(name, parent, pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private static void Envelope(Image img)
+        {
+            img.preserveAspect = false;
+            var fitter = img.GetComponent<AspectRatioFitter>() ?? img.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = img.sprite != null ? img.sprite.rect.width / img.sprite.rect.height : 16f / 9f;
+        }
+
+        private static TextMeshProUGUI Txt(string name, Transform parent, string text, Vector2 pos, Vector2 size, float fontSize, Color colour)
+        {
+            RectTransform rt = Node(name, parent, pos, size);
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            t.font = font;
+            t.text = text;
+            t.fontSize = fontSize;
+            t.color = colour;
+            t.alignment = TextAlignmentOptions.Center;
+            t.raycastTarget = false;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            return t;
+        }
+
+        private static Transform FindDeep(Transform root, string name)
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
+        }
+
+        private static void Bind(Object target, params (string name, Object value)[] fields)
+        {
+            var so = new SerializedObject(target);
+            foreach (var (name, value) in fields)
+            {
+                var p = so.FindProperty(name);
+                if (p == null) { Debug.LogError($"{target.GetType().Name}: no field '{name}'"); continue; }
+                p.objectReferenceValue = value;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BindArray(Object target, string name, params Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var p = so.FindProperty(name);
+            if (p == null) { Debug.LogError($"{target.GetType().Name}: no array '{name}'"); return; }
+            p.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        #endregion
+    }
+}
+#endif

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace tmkoc.temp
+namespace tmkoc.bouncetorescue
 {
     public enum SlideTransitionType { FadeIn, FadeOut, SlideFromRight, SlideFromLeft, ScaleUp, Instant }
 
