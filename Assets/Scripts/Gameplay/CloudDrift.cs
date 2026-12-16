@@ -12,10 +12,10 @@ namespace tmkoc.bouncetorescue
     {
         [SerializeField] private Sprite[] sprites;
         [SerializeField] private int count = 5;
-        [SerializeField] private Vector2 heightRange = new Vector2(60f, 110f);      // canvas units
+        [SerializeField] private Vector2 heightRange = new Vector2(70f, 120f);      // canvas units
         [SerializeField] private Vector2 speedRange = new Vector2(10f, 26f);          // canvas units / second
-        [SerializeField, Range(0f, 1f)] private float skyBand = 0.5f;                  // clouds live in the top part of the screen
-        [SerializeField] private Color tint = new Color(1f, 1f, 1f, 0.92f);
+        [SerializeField, Range(0f, 1f)] private float skyBand = 0.36f;                 // clouds live in the top part of the screen
+        [SerializeField] private Color tint = Color.white;
 
         private class Cloud { public RectTransform rt; public float speed, width; }
         private readonly List<Cloud> clouds = new List<Cloud>();
@@ -41,6 +41,7 @@ namespace tmkoc.bouncetorescue
                 float h = Random.Range(heightRange.x, heightRange.y);
                 float w = h * s.rect.width / s.rect.height;          // aspect kept
                 rt.sizeDelta = new Vector2(w, h);
+                if (i % 2 == 1) rt.localScale = new Vector3(-1f, 1f, 1f);   // mirror every other cloud so one sprite still looks varied
                 var c = new Cloud { rt = rt, speed = Random.Range(speedRange.x, speedRange.y), width = w };
                 float width = Mathf.Max(1f, self.rect.width);
                 float x = (i + Random.value) / count * (width + w) - w * 0.5f;

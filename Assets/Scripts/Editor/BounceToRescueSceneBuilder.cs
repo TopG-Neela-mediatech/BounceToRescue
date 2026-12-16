@@ -140,6 +140,22 @@ namespace tmkoc.bouncetorescue.EditorTools
             if (dirty) importer.SaveAndReimport();
         }
 
+        /// <summary>Loads a dropped-in PNG as a sprite, switching its importer to Sprite first if needed.</summary>
+        private static Sprite SpriteAt(string path)
+        {
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+            return S(path);
+        }
+
         private static Sprite S(string path)
         {
             Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -350,10 +366,12 @@ namespace tmkoc.bouncetorescue.EditorTools
             RectTransform levelMain = Stretch(Node("LevelMain", canvas));
             r.playArea = Node("PlayArea", levelMain, Vector2.zero, new Vector2(1280, 720));
             Img("ArenaBackground", r.playArea, P("bg_park"), Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, PlaceholderArtGenerator.BgH));
-            // Drifting clouds (NewUI cloud sprites, aspect kept) between the picture and the course; the layer is as wide as the picture.
+            // Drifting clouds: the user's two soft white clouds (Clouds/cloud_a + cloud_b; aspect kept, some mirrored)
+            // between the picture and the course; the layer is as wide as the picture.
             RectTransform clouds = Node("Clouds", r.playArea, Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, 720));
             var drift = clouds.gameObject.AddComponent<CloudDrift>();
-            BindArray(drift, "sprites", S(NewUI + "Cloud 1 New.png"), S(NewUI + "Cloud 3 new.png"), S(NewUI + "Cloud 2 New.png"), S(NewUI + "Cloud 4 New.png"));
+            const string CloudDir = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Clouds/";
+            BindArray(drift, "sprites", SpriteAt(CloudDir + "cloud_a.png"), SpriteAt(CloudDir + "cloud_b.png"));
             r.course = Stretch(Node("Course", r.playArea));
             r.courseView = r.course.gameObject.AddComponent<CourseView>();
             r.mechanism = r.course.gameObject.AddComponent<MechanismView>();

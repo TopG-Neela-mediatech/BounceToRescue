@@ -26,7 +26,7 @@ Sound: nothing is assigned. See `AudioXL/Bounce To The Rescue - Audio Script.md`
 - `Simulator UI Sweep`: Device Simulator layout check on 10 phones/tablets; PNGs in `Temp/SimulatorCaptures`.
 
 ## Round 2 notes
-- **Clouds:** not baked into the background any more. A separate `Clouds` layer (`CloudDrift`) drifts the `NewUI/Cloud … New.png` strips at their real aspect; final cloud art can replace those sprites in the builder.
+- **Clouds:** not baked into the background any more. A separate `Clouds` layer (`CloudDrift`) drifts two soft white clouds (`0GameAssets/BounceToRescue/Clouds/cloud_a.png`, `cloud_b.png`) at their real aspect, every other one mirrored; final cloud art can replace those sprites in the builder.
 - **Confetti:** AssetKits Particle Image `ConfettiFullscreen` prefab (`Confetti.png`); no custom confetti art needed.
 - **No floor:** the ball falls off the bottom of the screen on a miss, so no ground-bounce art or SFX is needed.
 - **Lives:** 3 per level on levels 1-4, 5 from level 5.

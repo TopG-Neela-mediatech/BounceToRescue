@@ -339,6 +339,8 @@ namespace tmkoc.bouncetorescue
             }
         }
 
+        private static readonly Color TgtIdleBase = Hex("b8321f"), TgtIdleRim = Hex("fff3d6"), TgtIdleFace = Hex("ff5a36"), TgtIdleShine = Hex("ffb238");
+
         private TargetView BuildTarget(TargetSpec t, int index)
         {
             var v = new TargetView();
@@ -359,10 +361,10 @@ namespace tmkoc.bouncetorescue
             v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
             v.root.pivot = new Vector2(0.5f, 0.5f);
             v.root.sizeDelta = new Vector2(t.r * 2f + 12f, t.r * 2f + 12f);
-            v.outer = ChildDisc(v.root, "Base", t.r + 6f, new Vector2(0f, -6f), Hex("2a8a55"));
-            v.rim = ChildDisc(v.root, "Rim", t.r + 6f, Vector2.zero, Hex("e9fff3"));
-            v.face = ChildDisc(v.root, "Face", t.r - 2f, Vector2.zero, Green);
-            v.shine = ChildDisc(v.root, "Shine", t.r - 12f, new Vector2(0f, 4f), Hex("5ee89a"));
+            v.outer = ChildDisc(v.root, "Base", t.r + 6f, new Vector2(0f, -6f), TgtIdleBase);
+            v.rim = ChildDisc(v.root, "Rim", t.r + 6f, Vector2.zero, TgtIdleRim);
+            v.face = ChildDisc(v.root, "Face", t.r - 2f, Vector2.zero, TgtIdleFace);
+            v.shine = ChildDisc(v.root, "Shine", t.r - 12f, new Vector2(0f, 4f), TgtIdleShine);
             ChildDisc(v.root, "Dot", t.r * 0.32f, Vector2.zero, Color.white);
             RectTransform check = NewRect(v.root, "Check");
             check.anchorMin = check.anchorMax = check.pivot = new Vector2(0.5f, 0.5f);
@@ -475,16 +477,17 @@ namespace tmkoc.bouncetorescue
             if (key != v.stateKey)
             {
                 v.stateKey = key;
-                v.outer.color = isDone ? Yellow2 : Hex("2a8a55");
-                v.rim.color = isDone ? Hex("fff1a8") : Hex("e9fff3");
-                v.face.color = isDone ? Yellow : (locked ? Hex("6bbf93") : Green);
-                v.shine.color = isDone ? Hex("ffe270") : (locked ? Hex("8fd3ae") : Hex("5ee89a"));
+                // not hit yet = warm red / orange / yellow (faded while still locked), hit = green
+                v.outer.color = isDone ? Green2 : (locked ? Hex("c98a70") : TgtIdleBase);
+                v.rim.color = isDone ? Hex("e9fff3") : TgtIdleRim;
+                v.face.color = isDone ? Green : (locked ? Hex("f2a98a") : TgtIdleFace);
+                v.shine.color = isDone ? Hex("5ee89a") : (locked ? Hex("f7cf9a") : TgtIdleShine);
                 v.check.gameObject.SetActive(isDone);
             }
             // cable: target -> down -> along the ground -> up to the mechanism
             float endX = data.cableToX, gy = BounceSim.GroundY + 22f;
             Vector2 a = new Vector2(p.x, p.y + s.r + 6f), b = new Vector2(p.x, gy), c = new Vector2(endX, gy), d = new Vector2(endX, BounceSim.GroundY - 4f);
-            Color cc = isDone ? Yellow2 : Cable;
+            Color cc = isDone ? Green2 : Cable;
             SetLine(v.cable[0], a, b, 6); SetLine(v.cable[1], b, c, 6); SetLine(v.cable[2], c, d, 6);
             foreach (Image im in v.cable) im.color = cc;
             if (v.flashT < 1f)
@@ -624,6 +627,16 @@ namespace tmkoc.bouncetorescue
         #endregion
 
         /// <summary>Screen point -> game units (1280 x 720, y down) of the play area.</summary>
+        /// <summary>The part of the course (game units, y down) that is actually visible on this screen, incl. the side/bottom margins.</summary>
+        public Rect VisibleCourseRect()
+        {
+            Canvas canvas = playArea.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+            ScreenToCourse(Vector2.zero, cam, out Vector2 bl);
+            ScreenToCourse(new Vector2(Screen.width, Screen.height), cam, out Vector2 tr);
+            return Rect.MinMaxRect(Mathf.Min(bl.x, tr.x), Mathf.Min(bl.y, tr.y), Mathf.Max(bl.x, tr.x), Mathf.Max(bl.y, tr.y));
+        }
+
         public bool ScreenToCourse(Vector2 screen, Camera cam, out Vector2 game)
         {
             game = default;

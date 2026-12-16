@@ -37,7 +37,8 @@ namespace tmkoc.bouncetorescue
         private readonly Vector2[] previewBuffer = new Vector2[40];
         private Vector2 pullPos;
         private int aimPointer = -1;
-        private bool levelActive, paused, winning, aimShown, bounceSaid, vanished;
+        private bool levelActive, paused, winning, aimShown, bounceSaid, vanished, dropping;
+        private Rect visible = new Rect(-60f, -800f, 1400f, 1700f);
         private float simTime, accumulator, lift, flightTime, restTime, reloadTimer, winU, lastTouch;
         private bool liftAnim;
         private int missStreak;
@@ -195,6 +196,8 @@ namespace tmkoc.bouncetorescue
         private void Fire(Vector2 velocity)
         {
             ball = new BounceSim.Ball { x = data.launcher.x, y = data.launcher.y, vx = velocity.x, vy = velocity.y };
+            dropping = false;
+            visible = course.VisibleCourseRect();
             state = BallState.Fly;
             flightTime = 0f; restTime = 0f;
             course.SetBall(data.launcher);
@@ -323,6 +326,14 @@ namespace tmkoc.bouncetorescue
 
         private void StepFlight()
         {
+            if (dropping)
+            {
+                // The ball stopped somewhere (resting on a block, wedged): it falls straight through everything and off the screen.
+                ball.vy += BounceSim.Gravity * BounceSim.Step;
+                ball.x += ball.vx * BounceSim.Step; ball.y += ball.vy * BounceSim.Step;
+                if (OffScreen()) EndAttempt();
+                return;
+            }
             BounceSim.StepResult o = sim.StepBall(ref ball, simTime, lift, done);
             flightTime += BounceSim.Step;
             if (o.hitPad)
@@ -342,10 +353,23 @@ namespace tmkoc.bouncetorescue
                 OnTargetHit(o.targetIndex);
                 if (state != BallState.Fly) return;
             }
-            if (o.ground) { EndAttempt(); return; }
-            if (ball.x < -60f || ball.x > 1340f || ball.y < -800f) { EndAttempt(); return; }
-            if (Mathf.Sqrt(ball.vx * ball.vx + ball.vy * ball.vy) < 18f) { restTime += BounceSim.Step; if (restTime > 0.7f) { EndAttempt(); return; } } else restTime = 0f;
-            if (flightTime > 14f) EndAttempt();
+            // A miss always leaves the screen: left, right or bottom edge of what this device actually shows.
+            if (OffScreen()) { EndAttempt(); return; }
+            if (Mathf.Sqrt(ball.vx * ball.vx + ball.vy * ball.vy) < 18f) { restTime += BounceSim.Step; if (restTime > 0.5f) StartDrop(); } else restTime = 0f;
+            if (flightTime > 10f) StartDrop();
+        }
+
+        private void StartDrop()
+        {
+            dropping = true;
+            ball.vx = Mathf.Clamp(ball.vx, -120f, 120f);
+            ball.vy = Mathf.Max(ball.vy, 0f);
+        }
+
+        private bool OffScreen()
+        {
+            const float m = BounceSim.BallRadius * 2f;
+            return ball.x < visible.xMin - m || ball.x > visible.xMax + m || ball.y > visible.yMax + m;
         }
 
         private void SayBounce()
