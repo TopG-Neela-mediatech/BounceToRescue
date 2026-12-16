@@ -13,55 +13,17 @@ MonoBehaviour:
   m_Name: Level6
   m_EditorClassIdentifier: 
   title: Three Bounces to Safety
-  objective: Complete the longer bounce chain to lower the hedgehog's bridge.
-  tip: Plan past the first bounce. Three pads, one shot!
+  objective: Clear the wall and the roof to reach the hedgehog's button.
+  tip: One pad, two obstacles. Lob the ball over the wall and under the roof.
   reward: 0
   rewardTitle: Triple Bounce
   character: 6
   mechanism: 1
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
-  - x: 380
-    y: 500
-    w: 170
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  - x: 620
-    y: 560
-    w: 170
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  - x: 860
-    y: 520
-    w: 130
+  - x: 440
+    y: 540
+    w: 150
     h: 20
     angle: 0
     bounce: 0.86
@@ -79,10 +41,10 @@ MonoBehaviour:
       y0: 0
       y1: 0
   blocks:
-  - x: 500
-    y: 628
+  - x: 720
+    y: 550
     w: 60
-    h: 70
+    h: 250
     bounce: 0.5
     move:
       enabled: 0
@@ -92,10 +54,10 @@ MonoBehaviour:
       travel: 0
       dwell: 0
       phase: 0
-  - x: 740
-    y: 628
-    w: 60
-    h: 70
+  - x: 880
+    y: 240
+    w: 160
+    h: 40
     bounce: 0.5
     move:
       enabled: 0
@@ -110,8 +72,8 @@ MonoBehaviour:
   targets:
   - id: t
     x: 1030
-    y: 400
-    r: 42
+    y: 430
+    r: 50
     number: 0
     needs: 
     move:
@@ -127,10 +89,11 @@ MonoBehaviour:
   hintStage1:
     valid: 1
     angleDeg: 10
-    power: 0.38
+    power: 0.46
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

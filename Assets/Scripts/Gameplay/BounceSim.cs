@@ -13,7 +13,7 @@ namespace tmkoc.bouncetorescue
     /// </summary>
     public class BounceSim
     {
-        public const float Gravity = 1000f, BallRadius = 15f, GroundY = 676f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
+        public const float Gravity = 1000f, BallRadius = 15f, GroundY = 676f, OutY = 900f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
         public const float MinPull = 16f;   // a shorter drag is cancelled
 
         public enum Kind { Pad, Panel, Block, Barrier, Target }
@@ -24,7 +24,7 @@ namespace tmkoc.bouncetorescue
             public float x, y, vx, vy, hw, hh, a, e, rc, r;
         }
 
-        public struct Ball { public float x, y, vx, vy; public bool bounced; }
+        public struct Ball { public float x, y, vx, vy; public bool bounced, panelHit; }
 
         public struct StepResult
         {
@@ -153,7 +153,7 @@ namespace tmkoc.bouncetorescue
                 {
                     b.bounced = true;
                     if (c.kind == Kind.Pad) { o.hitPad = true; o.padIndex = c.index; }
-                    else o.hitOther = true;
+                    else { o.hitOther = true; b.panelHit = true; }
                 }
                 else o.hitOther = true;
             }
@@ -164,18 +164,13 @@ namespace tmkoc.bouncetorescue
                 float dx = b.x - c.x, dy = b.y - c.y;
                 if (Mathf.Sqrt(dx * dx + dy * dy) >= c.r + BallRadius) continue;
                 TargetSpec tg = level.targets[c.index];
-                if (b.bounced && !done.Contains(tg.id) && (string.IsNullOrEmpty(tg.needs) || done.Contains(tg.needs)))
+                if (b.bounced && (!level.requirePanelHit || b.panelHit) && !done.Contains(tg.id) && (string.IsNullOrEmpty(tg.needs) || done.Contains(tg.needs)))
                 { o.targetHit = true; o.targetIndex = c.index; }
                 Collide(ref b, c, ref o);
                 o.hitTargetBody = true;
             }
-            if (b.y > GroundY - BallRadius)
-            {
-                b.y = GroundY - BallRadius;
-                if (b.vy > 0f) b.vy *= -0.28f;
-                b.vx *= 0.96f;
-                o.ground = true;
-            }
+            // No floor: the ball falls past the ground and out of the screen, then the attempt ends (o.ground = "fell out").
+            if (b.y > OutY) o.ground = true;
             return o;
         }
 

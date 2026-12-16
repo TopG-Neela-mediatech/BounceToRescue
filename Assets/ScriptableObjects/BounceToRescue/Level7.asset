@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Level7
   m_EditorClassIdentifier: 
   title: Catch the Moving Pad
-  objective: Intercept the moving pad and complete the fox rescue route.
-  tip: The pad pauses at each end. Aim for where it will be!
+  objective: Intercept the moving pad and clear the tall wall.
+  tip: Only the moving pad bounces. Pick your moment, then clear the wall.
   reward: 0
   rewardTitle: Moving Pad Pilot
   character: 5
   mechanism: 3
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
   - x: 420
     y: 500
@@ -40,13 +40,12 @@ MonoBehaviour:
       enabled: 0
       y0: 0
       y1: 0
-  - x: 800
-    y: 540
-    w: 170
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
+  blocks:
+  - x: 640
+    y: 620
+    w: 70
+    h: 90
+    bounce: 0.5
     move:
       enabled: 0
       axis: 0
@@ -55,15 +54,10 @@ MonoBehaviour:
       travel: 0
       dwell: 0
       phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  blocks:
-  - x: 640
-    y: 620
-    w: 70
-    h: 90
+  - x: 800
+    y: 440
+    w: 36
+    h: 260
     bounce: 0.5
     move:
       enabled: 0
@@ -94,11 +88,12 @@ MonoBehaviour:
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 10
-    power: 0.78
-    phase: 0
+    angleDeg: 32.5
+    power: 0.5
+    phase: 2
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

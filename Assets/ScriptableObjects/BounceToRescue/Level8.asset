@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Level8
   m_EditorClassIdentifier: 
   title: Bounce Back to the Button
-  objective: Bank the ball back towards the shielded train-gate release.
-  tip: The angled panel is fixed. Use it to send the ball back to the button.
+  objective: Hit the panel up high first, then the button.
+  tip: The button only works after the ball has hit the slanted panel at the top.
   reward: 0
   rewardTitle: Bank Shot
   character: 0
   mechanism: 5
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
   - x: 470
     y: 520
@@ -40,26 +40,13 @@ MonoBehaviour:
       enabled: 0
       y0: 0
       y1: 0
-  blocks:
-  - x: 650
-    y: 580
-    w: 60
-    h: 190
-    bounce: 0.5
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
+  blocks: []
   panels:
-  - x: 900
-    y: 200
-    w: 260
+  - x: 780
+    y: 180
+    w: 400
     h: 22
-    angle: 0.62
+    angle: 0.25
     bounce: 0.8
     color: 2
     move:
@@ -77,9 +64,9 @@ MonoBehaviour:
   barriers: []
   targets:
   - id: t
-    x: 790
-    y: 545
-    r: 42
+    x: 700
+    y: 500
+    r: 60
     number: 0
     needs: 
     move:
@@ -94,11 +81,12 @@ MonoBehaviour:
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 28
-    power: 0.34
+    angleDeg: 70
+    power: 0.7
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 1

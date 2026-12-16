@@ -14,35 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: Lower the Puppy's Bridge
   objective: Reach the button that lowers the puppy's bridge.
-  tip: One shot, two bounces. Aim so the first bounce carries the ball to the second
-    pad.
+  tip: Only one pad, and it is high up. Try a different pull strength and direction.
   reward: 0
   rewardTitle: Double Bounce
   character: 1
   mechanism: 1
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
-  - x: 430
-    y: 500
-    w: 190
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  - x: 760
-    y: 560
+  - x: 560
+    y: 410
     w: 190
     h: 20
     angle: 0
@@ -82,11 +62,12 @@ MonoBehaviour:
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 10
-    power: 0.3
+    angleDeg: 14.5
+    power: 0.58
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

@@ -48,6 +48,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             Application.logMessageReceived -= OnLog; Application.logMessageReceived += OnLog;
             EditorApplication.update -= Tick; EditorApplication.update += Tick;
             Time.timeScale = 4f;
+            Application.runInBackground = true;   // keep playing while the editor window is not focused
         }
 
         private static void OnLog(string msg, string stack, LogType type)
@@ -85,7 +86,8 @@ namespace tmkoc.bouncetorescue.EditorTools
             {
                 if (lastLevel >= 0) { levelsWon++; Log.AppendLine($"  level {lastLevel + 1} ok ({now - levelStart:0.0}s real, {misses} misses)"); }
                 lastLevel = idx; levelStart = now; misses = 0; lastShot = 0;
-                if (idx == 0 && levelsWon > 0) { Finish("wrapped to level 1 (game end reached)"); return; }
+                // The game resumes from the saved level, so keep going through the wrap until every level has been won once.
+                if (levelsWon >= 10) { Finish("all 10 levels won (game end reached and wrapped)"); return; }
             }
             if (now - levelStart > 60.0)
             {

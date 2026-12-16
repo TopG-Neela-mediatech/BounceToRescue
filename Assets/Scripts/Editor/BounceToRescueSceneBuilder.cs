@@ -22,6 +22,7 @@ namespace tmkoc.bouncetorescue.EditorTools
         private const string NewUI = "Assets/ImportedAssets/NewUI/";
         private const string DataFolder = "Assets/ScriptableObjects/BounceToRescue";
         private const string FontPath = "Assets/APIs/PlayschoolFonts/Poppins/Poppins-SemiBold SDF.asset";
+        private const string ConfettiPrefab = "Assets/AssetKits/ParticleImage/Demo/Prefabs/ConfettiFullscreen.prefab";
         private const string ShinePath = "Assets/ImportedAssets/0GameAssets/EndPanelAssets/Shine.png";
         private const string WinLosePrefab = "Assets/Prefabs/WinLosePanelCanvas.prefab";
         private const string PillWide = NewUI + "Frame 1171276660.png";   // 1000x230 white pill
@@ -51,6 +52,7 @@ namespace tmkoc.bouncetorescue.EditorTools
 
             GameObject mainCanvas = FindRoot("MainCanvas");
             Transform backButton = FindDeep(mainCanvas.transform, "PlayschoolBackButton");
+            var savedHud = CaptureHud(mainCanvas.transform);
             backButton.SetParent(null, false);
             for (int i = mainCanvas.transform.childCount - 1; i >= 0; i--) Object.DestroyImmediate(mainCanvas.transform.GetChild(i).gameObject);
 
@@ -63,6 +65,7 @@ namespace tmkoc.bouncetorescue.EditorTools
 
             var refs = new Refs();
             BuildCanvas(mainCanvas.transform, backButton, refs);
+            RestoreHud(mainCanvas.transform, savedHud);
             BuildScripts(refs);
             SetupStory(story, outro, refs);
             WireAll(refs, levels, mainCanvas);
@@ -71,6 +74,39 @@ namespace tmkoc.bouncetorescue.EditorTools
             EditorSceneManager.MarkSceneDirty(mainCanvas.scene);
             EditorSceneManager.SaveScene(mainCanvas.scene);
             Debug.Log("[BounceToRescueSceneBuilder] Scene built.\n" + AuditAspects());
+        }
+
+        // The user positions and sizes the HUD icons by hand in the scene; a rebuild keeps those values (never reset to defaults).
+        private static readonly string[] HudKeepPaths =
+        {
+            "HUD/TopBar", "HUD/TopBar/PlayschoolBackButton", "HUD/TopBar/LivesPanel", "HUD/TopBar/LivesPanel/Heart", "HUD/TopBar/LivesPanel/Count", "HUD/Stages",
+        };
+        private struct SavedRect { public Vector2 aMin, aMax, pivot, pos, size; public float font; }
+
+        private static Dictionary<string, SavedRect> CaptureHud(Transform canvas)
+        {
+            var d = new Dictionary<string, SavedRect>();
+            foreach (string path in HudKeepPaths)
+            {
+                var rt = canvas.Find(path) as RectTransform;
+                if (rt == null) continue;
+                var tmp = rt.GetComponent<TextMeshProUGUI>();
+                d[path] = new SavedRect { aMin = rt.anchorMin, aMax = rt.anchorMax, pivot = rt.pivot, pos = rt.anchoredPosition, size = rt.sizeDelta, font = tmp != null ? tmp.fontSize : 0f };
+            }
+            return d;
+        }
+
+        private static void RestoreHud(Transform canvas, Dictionary<string, SavedRect> saved)
+        {
+            foreach (var kv in saved)
+            {
+                var rt = canvas.Find(kv.Key) as RectTransform;
+                if (rt == null) continue;
+                SavedRect v = kv.Value;
+                rt.anchorMin = v.aMin; rt.anchorMax = v.aMax; rt.pivot = v.pivot; rt.anchoredPosition = v.pos; rt.sizeDelta = v.size;
+                var tmp = rt.GetComponent<TextMeshProUGUI>();
+                if (tmp != null && v.font > 0f) tmp.fontSize = v.font;
+            }
         }
 
         private static void ConfigureScaler(CanvasScaler scaler)
@@ -150,16 +186,16 @@ namespace tmkoc.bouncetorescue.EditorTools
         private static readonly Dictionary<int, (HintShot s1, HintShot s2)> Hints = new Dictionary<int, (HintShot, HintShot)>
         {
             // HINTS-BEGIN
-            { 1, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.42f, phase = 0.00f }, default) },
-            { 2, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, default) },
-            { 3, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
-            { 4, (new HintShot { valid = true, angleDeg = 52.0f, power = 0.38f, phase = 0.00f }, default) },
-            { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 77.5f, power = 0.78f, phase = 0.00f }) },
-            { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
-            { 7, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.78f, phase = 0.00f }, default) },
-            { 8, (new HintShot { valid = true, angleDeg = 28.0f, power = 0.34f, phase = 0.00f }, default) },
-            { 9, (new HintShot { valid = true, angleDeg = 76.0f, power = 0.70f, phase = 0.00f }, default) },
-            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 40.0f, power = 0.34f, phase = 6.60f }) },
+            { 1, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.46f, phase = 0.00f }, default) },
+            { 2, (new HintShot { valid = true, angleDeg = 14.5f, power = 0.58f, phase = 0.00f }, default) },
+            { 3, (new HintShot { valid = true, angleDeg = 79.0f, power = 0.98f, phase = 0.00f }, default) },
+            { 4, (new HintShot { valid = true, angleDeg = 44.5f, power = 0.54f, phase = 0.00f }, default) },
+            { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 79.0f, power = 0.86f, phase = 0.00f }) },
+            { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.46f, phase = 0.00f }, default) },
+            { 7, (new HintShot { valid = true, angleDeg = 32.5f, power = 0.50f, phase = 2.00f }, default) },
+            { 8, (new HintShot { valid = true, angleDeg = 70.0f, power = 0.70f, phase = 0.00f }, default) },
+            { 9, (new HintShot { valid = true, angleDeg = 31.0f, power = 0.54f, phase = 6.40f }, default) },
+            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 29.5f, power = 0.34f, phase = 6.40f }) },
             // HINTS-END
         };
 
@@ -171,36 +207,37 @@ namespace tmkoc.bouncetorescue.EditorTools
                 var d = CreateOrReplace<LevelData>($"{DataFolder}/Level{n}.asset");
                 d.title = title; d.objective = objective; d.tip = tip; d.rewardTitle = rewardTitle; d.reward = kind;
                 d.character = who; d.mechanism = mech;
-                d.launcher = new Vector2(150f, launcherY); d.cableToX = cableX;
+                d.launcher = new Vector2(100f, launcherY); d.cableToX = cableX;   // launcher further left: more room for the course
                 d.pads = new PadSpec[0]; d.blocks = new BlockSpec[0]; d.panels = new PadSpec[0]; d.barriers = new BlockSpec[0]; d.targets = new TargetSpec[0];
-                d.finalTarget = "t";
+                d.finalTarget = "t"; d.requirePanelHit = false;
                 if (Hints.TryGetValue(n, out var h)) { d.hintStage1 = h.s1; d.hintStage2 = h.s2; }
                 else { d.hintStage1 = default; d.hintStage2 = default; }
                 levels[n - 1] = d;
                 return d;
             }
 
+            // Design pass 2 (user feedback): one pad where the GDD had two or three, obstacles added, level 8 needs the top panel first.
             var l = L(1, "Lower Teddy's Lift", "Hit the release target to lower Teddy safely.", "Pull the ball back and let go. The green button only works on a bounced ball, so use the purple pad!",
-                "First Bounce", RewardKind.Sticker, CharacterKind.Bear, MechanismKind.Lift, 250f);
+                "First Bounce", RewardKind.Sticker, CharacterKind.Bear, MechanismKind.Lift, 250f, 1200f);
             l.pads = new[] { Pad(540, 520, 210, 20, .86f, PadColor.Purple) };
             l.targets = new[] { Tgt("t", 880, 400, 44) };
 
-            l = L(2, "Lower the Puppy's Bridge", "Reach the button that lowers the puppy's bridge.", "One shot, two bounces. Aim so the first bounce carries the ball to the second pad.",
+            l = L(2, "Lower the Puppy's Bridge", "Reach the button that lowers the puppy's bridge.", "Only one pad, and it is high up. Try a different pull strength and direction.",
                 "Double Bounce", RewardKind.Sticker, CharacterKind.Puppy, MechanismKind.Bridge, 250f);
-            l.pads = new[] { Pad(430, 500, 190, 20, .86f, PadColor.Purple), Pad(760, 560, 190, 20, .86f, PadColor.Purple) };
+            l.pads = new[] { Pad(560, 410, 190, 20, .86f, PadColor.Purple) };
             l.targets = new[] { Tgt("t", 1000, 410, 44) };
 
-            l = L(3, "Clear the Obstacle", "Bounce over the low obstacle and open the toy duck's canal gate.", "Get enough height to clear the block, but not so much that you overshoot.",
+            l = L(3, "Clear the Obstacle", "Send the ball through the gap between the two blocks.", "Bounce on the pad, then thread the ball through the small gap.",
                 "Bounce Explorer", RewardKind.Sticker, CharacterKind.Duck, MechanismKind.Canal, 230f);
             l.pads = new[] { Pad(470, 520, 190, 20, .9f, PadColor.Orange) };
-            l.blocks = new[] { Blk(790, 610, 80, 130, .5f) };
-            l.targets = new[] { Tgt("t", 960, 560, 44) };
+            l.blocks = new[] { Blk(790, 625, 80, 110, .5f), Blk(790, 315, 80, 290, .5f) };
+            l.targets = new[] { Tgt("t", 960, 560, 50) };
 
-            l = L(4, "Time the Kitten Rescue", "Pass the opening and hit the kitten basket's release target.", "Watch the moving barrier. Release so the ball arrives when the way is clear.",
+            l = L(4, "Time the Kitten Rescue", "Bounce past the moving wall and hit the kitten basket's button.", "One pad. Watch the moving wall, then let go when the way is clear.",
                 "Perfect Timing", RewardKind.Sticker, CharacterKind.Kitten, MechanismKind.Basket, 250f);
-            l.pads = new[] { Pad(400, 500, 170, 20, .86f, PadColor.Purple), Pad(700, 540, 170, 20, .86f, PadColor.Purple) };
+            l.pads = new[] { Pad(520, 520, 170, 20, .86f, PadColor.Purple) };
             l.barriers = new[] { Blk(860, 430, 34, 230, .55f, Mv(MoveAxis.Y, 330, 520, 2.6f, .7f)) };
-            l.targets = new[] { Tgt("t", 990, 470, 44) };
+            l.targets = new[] { Tgt("t", 1050, 470, 44) };
 
             l = L(5, "Open the Final Rescue Gate", "Hit target 1 to restore the route, then target 2 to open the gate.", "Hit target 1 first. The second pad will rise, then a new ball loads.",
                 "Bounce Rescue Hero", RewardKind.Badge, CharacterKind.Explorer, MechanismKind.Gate, 250f);
@@ -209,34 +246,34 @@ namespace tmkoc.bouncetorescue.EditorTools
             l.targets = new[] { Tgt("t1", 640, 380, 40, 1), Tgt("t2", 1010, 480, 42, 2, "t1") };
             l.finalTarget = "t2";
 
-            l = L(6, "Three Bounces to Safety", "Complete the longer bounce chain to lower the hedgehog's bridge.", "Plan past the first bounce. Three pads, one shot!",
+            l = L(6, "Three Bounces to Safety", "Clear the wall and the roof to reach the hedgehog's button.", "One pad, two obstacles. Lob the ball over the wall and under the roof.",
                 "Triple Bounce", RewardKind.Sticker, CharacterKind.Hedgehog, MechanismKind.Bridge, 250f);
-            l.pads = new[] { Pad(380, 500, 170, 20, .86f, PadColor.Purple), Pad(620, 560, 170, 20, .86f, PadColor.Purple), Pad(860, 520, 130, 20, .86f, PadColor.Purple) };
-            l.blocks = new[] { Blk(500, 628, 60, 70, .5f), Blk(740, 628, 60, 70, .5f) };
-            l.targets = new[] { Tgt("t", 1030, 400, 42) };
+            l.pads = new[] { Pad(440, 540, 150, 20, .86f, PadColor.Purple) };
+            l.blocks = new[] { Blk(720, 550, 60, 250, .5f), Blk(880, 240, 160, 40, .5f) };
+            l.targets = new[] { Tgt("t", 1030, 430, 50) };
 
-            l = L(7, "Catch the Moving Pad", "Intercept the moving pad and complete the fox rescue route.", "The pad pauses at each end. Aim for where it will be!",
+            l = L(7, "Catch the Moving Pad", "Intercept the moving pad and clear the tall wall.", "Only the moving pad bounces. Pick your moment, then clear the wall.",
                 "Moving Pad Pilot", RewardKind.Sticker, CharacterKind.Fox, MechanismKind.Basket, 250f);
-            l.pads = new[] { Pad(420, 500, 160, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 320, 540, 3.2f, 1.0f)), Pad(800, 540, 170, 20, .86f, PadColor.Purple) };
-            l.blocks = new[] { Blk(640, 620, 70, 90, .5f) };
+            l.pads = new[] { Pad(420, 500, 160, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 320, 540, 3.2f, 1.0f)) };
+            l.blocks = new[] { Blk(640, 620, 70, 90, .5f), Blk(800, 440, 36, 260, .5f) };
             l.targets = new[] { Tgt("t", 1010, 430, 44) };
 
-            l = L(8, "Bounce Back to the Button", "Bank the ball back towards the shielded train-gate release.", "The angled panel is fixed. Use it to send the ball back to the button.",
+            l = L(8, "Bounce Back to the Button", "Hit the panel up high first, then the button.", "The button only works after the ball has hit the slanted panel at the top.",
                 "Bank Shot", RewardKind.Sticker, CharacterKind.Bear, MechanismKind.Train, 250f);
             l.pads = new[] { Pad(470, 520, 190, 20, .86f, PadColor.Purple) };
-            l.blocks = new[] { Blk(650, 580, 60, 190, .5f) };
-            l.panels = new[] { Pad(900, 200, 260, 22, .8f, PadColor.Blue, default, default, .62f) };
-            l.targets = new[] { Tgt("t", 790, 545, 42) };
+            l.panels = new[] { Pad(780, 180, 400, 22, .8f, PadColor.Blue, default, default, .25f) };
+            l.targets = new[] { Tgt("t", 700, 500, 60) };
+            l.requirePanelHit = true;
 
-            l = L(9, "Hit the Moving Release", "Intercept the rabbit basket's release target.", "Two things move. Pick a moment so the ball meets the target in time.",
+            l = L(9, "Hit the Moving Release", "Intercept the rabbit basket's moving button.", "One pad. Two things move, so pick a moment for the ball to meet the button.",
                 "Perfect Intercept", RewardKind.Sticker, CharacterKind.Rabbit, MechanismKind.Basket, 250f);
-            l.pads = new[] { Pad(400, 500, 170, 20, .86f, PadColor.Purple), Pad(690, 540, 170, 20, .86f, PadColor.Purple) };
-            l.barriers = new[] { Blk(830, 440, 36, 200, .55f, Mv(MoveAxis.X, 790, 880, 3.0f, .7f)) };
-            l.targets = new[] { Tgt("t", 1000, 440, 44, 0, null, Mv(MoveAxis.Y, 340, 520, 3.0f, 1.0f)) };
+            l.pads = new[] { Pad(640, 540, 150, 20, .86f, PadColor.Purple) };
+            l.barriers = new[] { Blk(830, 440, 36, 200, .55f, Mv(MoveAxis.X, 790, 880, 2.6f, .5f)) };
+            l.targets = new[] { Tgt("t", 1000, 440, 44, 0, null, Mv(MoveAxis.Y, 340, 520, 2.8f, .8f)) };
 
-            l = L(10, "Open the Main Rescue Gate", "Restore the main course and release Teddy and the puppy.", "Target 1 first. Then use three pads, catch the moving one, and pass the barrier.",
+            l = L(10, "Open the Main Rescue Gate", "Restore the main course and release Teddy and the puppy.", "Target 1 first. Then catch the moving pad and pass the barrier for target 2.",
                 "Master Bounce Rescuer", RewardKind.Badge, CharacterKind.Both, MechanismKind.MainGate, 250f, 1150f);
-            l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(600, 570, 160, 20, .86f, PadColor.Orange, default, Lift(730, 570)), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
+            l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
             l.barriers = new[] { Blk(960, 450, 34, 190, .55f, Mv(MoveAxis.Y, 350, 520, 2.6f, .7f)) };
             l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1040, 470, 40, 2, "t1") };
             l.finalTarget = "t2";
@@ -313,6 +350,10 @@ namespace tmkoc.bouncetorescue.EditorTools
             RectTransform levelMain = Stretch(Node("LevelMain", canvas));
             r.playArea = Node("PlayArea", levelMain, Vector2.zero, new Vector2(1280, 720));
             Img("ArenaBackground", r.playArea, P("bg_park"), Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, PlaceholderArtGenerator.BgH));
+            // Drifting clouds (NewUI cloud sprites, aspect kept) between the picture and the course; the layer is as wide as the picture.
+            RectTransform clouds = Node("Clouds", r.playArea, Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, 720));
+            var drift = clouds.gameObject.AddComponent<CloudDrift>();
+            BindArray(drift, "sprites", S(NewUI + "Cloud 1 New.png"), S(NewUI + "Cloud 3 new.png"), S(NewUI + "Cloud 2 New.png"), S(NewUI + "Cloud 4 New.png"));
             r.course = Stretch(Node("Course", r.playArea));
             r.courseView = r.course.gameObject.AddComponent<CourseView>();
             r.mechanism = r.course.gameObject.AddComponent<MechanismView>();
@@ -329,12 +370,22 @@ namespace tmkoc.bouncetorescue.EditorTools
             BuildHud(canvas, backButton, r);
             r.confettiLayer = Stretch(Node("ConfettiLayer", canvas));
             r.confetti = r.confettiLayer.gameObject.AddComponent<ConfettiBurst>();
+            // Particle Image confetti (AssetKits, Confetti.png): fullscreen paper rain from both top corners, started on the win.
+            var fx = AssetDatabase.LoadAssetAtPath<GameObject>(ConfettiPrefab);
+            GameObject fxInstance = fx != null ? (GameObject)PrefabUtility.InstantiatePrefab(fx, r.confettiLayer) : null;
+            if (fxInstance != null)
+            {
+                foreach (Graphic g in fxInstance.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                fxInstance.SetActive(false);
+            }
+            else Debug.LogError("Missing confetti prefab " + ConfettiPrefab);
+            BindArray(r.confetti, "effects", fxInstance);
         }
 
         private static void BuildHud(Transform canvas, Transform backButton, Refs r)
         {
             r.hud = Stretch(Node("HUD", canvas));
-            r.hud.gameObject.AddComponent<SafeAreaFitter>();
+            // No SafeAreaFitter: the HUD is placed by hand and must never move or resize at runtime.
 
             // One row: back (left), lives (right), at the top of the safe area.
             r.topBar = Node("TopBar", r.hud, Vector2.zero, new Vector2(0, TopBarH));
@@ -488,18 +539,16 @@ namespace tmkoc.bouncetorescue.EditorTools
                 skipImg.color = Color.white;
                 skipImg.preserveAspect = true;
                 var rt = (RectTransform)skip;
-                Corner(rt, new Vector2(1f, 1f), new Vector2(-36f, -8f));
-                rt.sizeDelta = Fit(skipImg.sprite, new Vector2(110, 110));
+                if (rt.anchorMin != new Vector2(1f, 1f) || rt.anchorMax != new Vector2(1f, 1f))   // first build only: later the hand-set position stays
+                {
+                    Corner(rt, new Vector2(1f, 1f), new Vector2(-36f, -8f));
+                    rt.sizeDelta = Fit(skipImg.sprite, new Vector2(110, 110));
+                }
                 PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
                 PrefabUtility.RecordPrefabInstancePropertyModifications(skipImg);
                 foreach (TextMeshProUGUI t in skip.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
-                if (skip.GetComponent<SafeAreaFitter>() == null)
-                {
-                    var f = skip.gameObject.AddComponent<SafeAreaFitter>();
-                    var so = new SerializedObject(f);
-                    so.FindProperty("mode").enumValueIndex = (int)SafeAreaFitter.Mode.PushIn;
-                    so.ApplyModifiedPropertiesWithoutUndo();
-                }
+                var oldFitter = skip.GetComponent<SafeAreaFitter>();
+                if (oldFitter != null) Object.DestroyImmediate(oldFitter);
             }
             foreach (Image img in root.GetComponentsInChildren<Image>(true))
             {
@@ -529,8 +578,6 @@ namespace tmkoc.bouncetorescue.EditorTools
             Bind(r.dragHandle, ("mission", r.mission));
             Bind(r.tutorial, ("mission", r.mission), ("course", r.courseView), ("playArea", r.playArea), ("hand", r.hand));
 
-            Bind(r.confetti, ("layer", r.confettiLayer));
-            BindArray(r.confetti, "shapes", null, null, P("ui_circle"));
 
             // HUD / reward components sit on their panels.
             r.hudController = r.hud.gameObject.AddComponent<HUDController>();

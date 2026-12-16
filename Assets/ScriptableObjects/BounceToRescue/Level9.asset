@@ -13,36 +13,17 @@ MonoBehaviour:
   m_Name: Level9
   m_EditorClassIdentifier: 
   title: Hit the Moving Release
-  objective: Intercept the rabbit basket's release target.
-  tip: Two things move. Pick a moment so the ball meets the target in time.
+  objective: Intercept the rabbit basket's moving button.
+  tip: One pad. Two things move, so pick a moment for the ball to meet the button.
   reward: 0
   rewardTitle: Perfect Intercept
   character: 4
   mechanism: 3
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
-  - x: 400
-    y: 500
-    w: 170
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  - x: 690
+  - x: 640
     y: 540
-    w: 170
+    w: 150
     h: 20
     angle: 0
     bounce: 0.86
@@ -72,8 +53,8 @@ MonoBehaviour:
       axis: 0
       a: 790
       b: 880
-      travel: 3
-      dwell: 0.7
+      travel: 2.6
+      dwell: 0.5
       phase: 0
   targets:
   - id: t
@@ -87,18 +68,19 @@ MonoBehaviour:
       axis: 1
       a: 340
       b: 520
-      travel: 3
-      dwell: 1
+      travel: 2.8
+      dwell: 0.8
       phase: 0
   finalTarget: t
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 76
-    power: 0.7
-    phase: 0
+    angleDeg: 31
+    power: 0.54
+    phase: 6.4
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

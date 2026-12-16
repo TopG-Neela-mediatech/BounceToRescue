@@ -46,7 +46,7 @@ namespace tmkoc.bouncetorescue
 
         private void BuildLift(LevelData l)
         {
-            const float x0 = 1130f;
+            float x0 = l.cableToX > 0f ? l.cableToX : 1130f;
             Box("Cushion", x0 - 90, G - 30, 170, 40, 18, CourseView.PinkDark);
             Box("CushionTop", x0 - 90, G - 44, 170, 32, 16, CourseView.Pink);
             Box("PoleL", x0 - 70, 170, 14, G - 170, 5, CourseView.Gray2);

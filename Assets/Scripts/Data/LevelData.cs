@@ -84,6 +84,9 @@ namespace tmkoc.bouncetorescue
         [Tooltip("Shot that solves stage 1 / stage 2 (found by the editor solver), for the demo hand.")]
         public HintShot hintStage1, hintStage2;
 
+        [Tooltip("Target only counts after the ball has hit a panel first (level 8).")]
+        public bool requirePanelHit;
+
         public bool Staged => targets != null && targets.Length > 1;
     }
 }

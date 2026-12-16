@@ -19,12 +19,14 @@ namespace tmkoc.bouncetorescue
         [SerializeField] private ConfettiBurst confetti;
         [SerializeField] private TutorialController tutorial;
         [Header("Timing")]
-        [SerializeField] private float missReloadDelay = 1.3f;
+        [SerializeField] private float missReloadDelay = 0.9f;
         [SerializeField] private float liftSeconds = 1.6f;
         [SerializeField] private float rescueSeconds = 3.2f;
         [SerializeField] private float pickupRadius = 72f;
         [SerializeField] private int missesBeforeHelp = 2;
-        [SerializeField] private int startLives = 3;
+        [SerializeField] private int livesEarly = 3;
+        [SerializeField] private int livesLate = 5;
+        [SerializeField] private int firstLateLevel = 5;   // level 5 onwards
         [SerializeField] private float loseDelay = 1.1f;
 
         private BounceSim sim;
@@ -43,6 +45,7 @@ namespace tmkoc.bouncetorescue
 
         public BallState State => state;
         public int Lives { get; private set; }
+        private bool HasLift { get { foreach (var p in data.pads) if (p.lift.enabled) return true; return false; } }
         public bool LevelActive => levelActive;
         public bool IsPaused => paused;
         public bool IsWinning => winning;
@@ -104,7 +107,7 @@ namespace tmkoc.bouncetorescue
             course.Build(data);
             course.SetBallVisible(false);
             mechanism.Build(data, type => Sound.PlaySFX(type));
-            Lives = startLives;
+            Lives = levelManager.currentLevelIndex + 1 >= firstLateLevel ? livesLate : livesEarly;
             hud.SetLives(Lives, false);
             hud.SetStages(data.Staged ? data.targets.Length : 0, 0);
             tutorial.ResetLevel();
@@ -404,7 +407,7 @@ namespace tmkoc.bouncetorescue
                 state = BallState.Wait;
                 liftAnim = true;
                 course.BallVanish(0.25f, null);
-                Sound.PlaySFX(SoundManager.SfxType.LiftMotor);
+                if (HasLift) Sound.PlaySFX(SoundManager.SfxType.LiftMotor);
                 Sound.PlayStageDone();
             }
         }
@@ -421,6 +424,8 @@ namespace tmkoc.bouncetorescue
         #endregion
 
         #region Win
+        [SerializeField] private float celebrateSeconds = 1.8f;
+
         private IEnumerator WinRoutine()
         {
             winning = true;
@@ -429,7 +434,7 @@ namespace tmkoc.bouncetorescue
             Sound.PlaySFX(SoundManager.SfxType.MechanismMotor);
             float t = 0f;
             bool cheered = false;
-            while (t < rescueSeconds + 0.8f)
+            while (t < rescueSeconds + celebrateSeconds)   // hold the scene so the confetti is seen before the win panel
             {
                 t += Mathf.Min(Time.deltaTime, 0.05f);
                 winU = Mathf.Min(1f, t / rescueSeconds);
@@ -439,7 +444,7 @@ namespace tmkoc.bouncetorescue
                     Sound.PlaySFX(SoundManager.SfxType.Cheer);
                     Sound.PlaySFX(SoundManager.SfxType.Confetti);
                     if (confetti != null) confetti.Play();
-                    course.Burst(new Vector2(1150f, 420f), 26);
+                    course.Burst(new Vector2(Mathf.Max(1150f, data.cableToX), 420f), 26);
                 }
                 yield return null;
             }

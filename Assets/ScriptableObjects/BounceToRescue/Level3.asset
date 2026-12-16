@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Level3
   m_EditorClassIdentifier: 
   title: Clear the Obstacle
-  objective: Bounce over the low obstacle and open the toy duck's canal gate.
-  tip: Get enough height to clear the block, but not so much that you overshoot.
+  objective: Send the ball through the gap between the two blocks.
+  tip: Bounce on the pad, then thread the ball through the small gap.
   reward: 0
   rewardTitle: Bounce Explorer
   character: 2
   mechanism: 2
-  launcher: {x: 150, y: 230}
+  launcher: {x: 100, y: 230}
   pads:
   - x: 470
     y: 520
@@ -42,9 +42,22 @@ MonoBehaviour:
       y1: 0
   blocks:
   - x: 790
-    y: 610
+    y: 625
     w: 80
-    h: 130
+    h: 110
+    bounce: 0.5
+    move:
+      enabled: 0
+      axis: 0
+      a: 0
+      b: 0
+      travel: 0
+      dwell: 0
+      phase: 0
+  - x: 790
+    y: 315
+    w: 80
+    h: 290
     bounce: 0.5
     move:
       enabled: 0
@@ -60,7 +73,7 @@ MonoBehaviour:
   - id: t
     x: 960
     y: 560
-    r: 44
+    r: 50
     number: 0
     needs: 
     move:
@@ -75,11 +88,12 @@ MonoBehaviour:
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 10
-    power: 0.38
+    angleDeg: 79
+    power: 0.98
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

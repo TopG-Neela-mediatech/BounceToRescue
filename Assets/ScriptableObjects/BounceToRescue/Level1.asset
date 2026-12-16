@@ -20,7 +20,7 @@ MonoBehaviour:
   rewardTitle: First Bounce
   character: 0
   mechanism: 0
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
   - x: 540
     y: 520
@@ -60,14 +60,15 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  cableToX: 1200
   hintStage1:
     valid: 1
     angleDeg: 10
-    power: 0.42
+    power: 0.46
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

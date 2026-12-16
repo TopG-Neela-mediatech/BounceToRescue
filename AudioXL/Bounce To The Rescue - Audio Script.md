@@ -66,14 +66,14 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | Key | Line | Emotion |
 |---|---|---|
 | `levelintro1` | "Teddy is stuck up high! Pull the ball back and let go. Bounce it on the purple pad to hit the green button!" | Encouraging |
-| `levelintro2` | "The puppy needs a bridge! Bounce the ball on two pads to reach the button." | Encouraging |
-| `levelintro3` | "The duck is waiting by the canal! Bounce over the block to hit the button." | Cheerful |
-| `levelintro4` | "The kitten is in the basket! Watch the moving wall, then let go at the right time." | Excited |
+| `levelintro2` | "The puppy needs a bridge! The pad is up high. Try a new pull to bounce the ball to the button." | Encouraging |
+| `levelintro3` | "The duck is waiting by the canal! Bounce the ball through the little gap to hit the button." | Cheerful |
+| `levelintro4` | "The kitten is in the basket! Bounce on the pad, miss the moving wall, and hit the button." | Excited |
 | `levelintro5` | "The explorer is behind the big gate! Hit button one first, then button two." | Excited |
-| `levelintro6` | "The hedgehog is far away! Bounce on all three pads to reach the button." | Informative |
-| `levelintro7` | "The fox needs help! The blue pad is moving. Bounce on it and hit the button." | Excited |
-| `levelintro8` | "Teddy's train is stuck! Bounce the ball off the slanted panel to hit the button." | Informative |
-| `levelintro9` | "The rabbit is waiting! The button is moving too. Watch it, then let go!" | Excited |
+| `levelintro6` | "The hedgehog is far away! Bounce over the wall and under the roof to reach the button." | Informative |
+| `levelintro7` | "The fox needs help! Bounce on the moving pad and over the tall wall to the button." | Excited |
+| `levelintro8` | "Teddy's train is stuck! Hit the blue panel at the top first, then the button." | Informative |
+| `levelintro9` | "The rabbit is waiting! Only one pad, and the button is moving. Watch it, then let go!" | Excited |
 | `levelintro10` | "Teddy and the puppy are waiting! Hit button one, then button two, to open the big gate!" | Excited |
 
 ### First bounce (level 1 only: the ball lands on a pad for the first time)
@@ -159,7 +159,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | `miss1-4` | the ball fell or flew away (throttled) | `BounceMissionController.EndAttempt` -> `PlayMiss()` |
 | `stagedone1-2` | button one is hit on the two-button levels | `PlayStageDone()` |
 | `levelwin1-4` | the last button is hit and the rescue starts | `PlayLevelWin()` |
-| `levellose1-3` | the last of the 3 lives is lost, then the retry pop-up | `BounceMissionController.LoseRoutine` -> `PlayLevelLose()` |
+| `levellose1-3` | the last life is lost (3 per level, 5 from level 5), then the retry pop-up | `BounceMissionController.LoseRoutine` -> `PlayLevelLose()` |
 | `idle1-2` | no touch for ~10 s, the hand hint starts | `TutorialController` -> `PlayIdle()` |
 | `helpshot1-2` | 3 misses in a row, the hand shows the shot | `TutorialController.ShowHelp` -> `PlayHelpShot()` |
 
@@ -193,7 +193,7 @@ No clips are assigned. Add them to `SoundManager.sfxData` (type + clip + volume;
 | `BlockThud` | `sfx_block_thud.wav` | the ball hits a block or barrier |
 | `PanelClang` | `sfx_panel_clang.wav` | the ball hits the slanted panel (level 8) |
 | `TargetClick` | `sfx_target_click.wav` | a green button is pressed |
-| `Miss` | `sfx_miss.wav` | the ball falls on the ground or leaves the screen (soft "bonk"); also costs a life |
+| `Miss` | `sfx_miss.wav` | the ball falls off the bottom or leaves the screen (soft "whoosh-bonk"); also costs a life |
 | `Reload` | `sfx_reload.wav` | a new ball pops onto the launcher |
 | `LiftMotor` | `sfx_lift_motor.wav` | the second pad rises after button one |
 | `MechanismMotor` | `sfx_mechanism_motor.wav` | the rescue machine runs (lift, bridge, canal, basket, gate, train) |

@@ -7,12 +7,12 @@ namespace tmkoc.bouncetorescue
 {
     /// <summary>
     /// Top bar, same as the other Playschool games: back button (left), lives pill (right: heart + lives left, 3 per level,
-    /// only go down). On the two-button levels a small pip bar under the top row shows button 1 / 2 and the finish flag.
+    /// only go down; 3 per level, 5 from level 5). On the two-button levels a small pip bar under the top row shows button 1 / 2 and the finish flag.
     /// </summary>
     public class HUDController : MonoBehaviour
     {
         [Header("Lives")]
-        [SerializeField] private RectTransform livesPanel;
+        [SerializeField] private RectTransform livesPanel;   // not moved at runtime
         [SerializeField] private RectTransform heart;
         [SerializeField] private TextMeshProUGUI livesText;
         [Header("Stages (levels 5 and 10)")]
@@ -25,17 +25,19 @@ namespace tmkoc.bouncetorescue
         private int stageCount;
         private int shown = -1;
 
-        /// <summary>Losing a life shakes the pill and shrinks the heart; the number always updates.</summary>
+        /// <summary>Losing a life flashes the heart red; the HUD never moves or resizes at runtime (positions are set by hand in the scene).</summary>
         public void SetLives(int lives, bool animate)
         {
             if (livesText != null) livesText.text = lives.ToString();
-            if (livesPanel == null) { shown = lives; return; }
-            livesPanel.DOKill(true);
-            if (heart != null) heart.DOKill(true);
-            if (animate && shown >= 0 && lives < shown)
+            if (heart != null && animate && shown >= 0 && lives < shown)
             {
-                livesPanel.DOShakeAnchorPos(0.45f, new Vector2(16f, 0f), 18, 0f);
-                if (heart != null) heart.DOPunchScale(Vector3.one * -0.3f, 0.4f, 6, 0.6f);
+                Image img = heart.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.DOKill();
+                    img.color = new Color(1f, 0.25f, 0.25f, 1f);
+                    img.DOColor(Color.white, 0.5f);
+                }
             }
             shown = lives;
         }

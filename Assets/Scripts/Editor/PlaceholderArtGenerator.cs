@@ -336,7 +336,7 @@ namespace tmkoc.bouncetorescue.EditorTools
         private static Texture2D Background()
         {
             var p = new Painter(BgW, BgH, Clear);
-            ParkBackdrop(p, true);
+            ParkBackdrop(p, false);   // clouds are a separate drifting layer (CloudDrift)
             return p.ToTexture();
         }
 

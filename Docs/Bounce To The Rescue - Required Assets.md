@@ -24,3 +24,9 @@ Sound: nothing is assigned. See `AudioXL/Bounce To The Rescue - Audio Script.md`
 - `Solve Hint Shots`: brute-forces every level with the C# physics port, proves it is winnable and writes the demo-hand shots into the builder.
 - `Run Walkthrough` (play mode): plays all 10 levels through the real flow; result in the console.
 - `Simulator UI Sweep`: Device Simulator layout check on 10 phones/tablets; PNGs in `Temp/SimulatorCaptures`.
+
+## Round 2 notes
+- **Clouds:** not baked into the background any more. A separate `Clouds` layer (`CloudDrift`) drifts the `NewUI/Cloud … New.png` strips at their real aspect; final cloud art can replace those sprites in the builder.
+- **Confetti:** AssetKits Particle Image `ConfettiFullscreen` prefab (`Confetti.png`); no custom confetti art needed.
+- **No floor:** the ball falls off the bottom of the screen on a miss, so no ground-bounce art or SFX is needed.
+- **Lives:** 3 per level on levels 1-4, 5 from level 5.

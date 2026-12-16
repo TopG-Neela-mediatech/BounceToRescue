@@ -13,35 +13,16 @@ MonoBehaviour:
   m_Name: Level4
   m_EditorClassIdentifier: 
   title: Time the Kitten Rescue
-  objective: Pass the opening and hit the kitten basket's release target.
-  tip: Watch the moving barrier. Release so the ball arrives when the way is clear.
+  objective: Bounce past the moving wall and hit the kitten basket's button.
+  tip: One pad. Watch the moving wall, then let go when the way is clear.
   reward: 0
   rewardTitle: Perfect Timing
   character: 3
   mechanism: 3
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
-  - x: 400
-    y: 500
-    w: 170
-    h: 20
-    angle: 0
-    bounce: 0.86
-    color: 0
-    move:
-      enabled: 0
-      axis: 0
-      a: 0
-      b: 0
-      travel: 0
-      dwell: 0
-      phase: 0
-    lift:
-      enabled: 0
-      y0: 0
-      y1: 0
-  - x: 700
-    y: 540
+  - x: 520
+    y: 520
     w: 170
     h: 20
     angle: 0
@@ -77,7 +58,7 @@ MonoBehaviour:
       phase: 0
   targets:
   - id: t
-    x: 990
+    x: 1050
     y: 470
     r: 44
     number: 0
@@ -94,11 +75,12 @@ MonoBehaviour:
   cableToX: 1130
   hintStage1:
     valid: 1
-    angleDeg: 52
-    power: 0.38
+    angleDeg: 44.5
+    power: 0.54
     phase: 0
   hintStage2:
     valid: 0
     angleDeg: 0
     power: 0
     phase: 0
+  requirePanelHit: 0

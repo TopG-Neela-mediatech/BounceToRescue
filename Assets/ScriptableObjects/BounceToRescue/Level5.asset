@@ -19,7 +19,7 @@ MonoBehaviour:
   rewardTitle: Bounce Rescue Hero
   character: 7
   mechanism: 4
-  launcher: {x: 150, y: 250}
+  launcher: {x: 100, y: 250}
   pads:
   - x: 420
     y: 520
@@ -109,10 +109,11 @@ MonoBehaviour:
   hintStage1:
     valid: 1
     angleDeg: 10
-    power: 0.3
+    power: 0.34
     phase: 0
   hintStage2:
     valid: 1
-    angleDeg: 77.5
-    power: 0.78
+    angleDeg: 79
+    power: 0.86
     phase: 0
+  requirePanelHit: 0
