@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level9
   m_EditorClassIdentifier: 
-  title: Hit the Moving Release
-  objective: Intercept the rabbit basket's moving button.
-  tip: One pad. Two things move, so pick a moment for the ball to meet the button.
+  title: Hit the Moving Target
+  objective: Intercept the deer's moving target.
+  tip: One pad. Two things move, so pick a moment for the ball to meet the target.
   reward: 0
   rewardTitle: Perfect Intercept
-  character: 4
-  mechanism: 3
+  animals: 01000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 640
@@ -72,7 +71,8 @@ MonoBehaviour:
       dwell: 0.8
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 0
+  cableToX: 1185
   hintStage1:
     valid: 1
     angleDeg: 31

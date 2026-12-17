@@ -16,13 +16,24 @@ namespace tmkoc.bouncetorescue
     {
         [SerializeField] private RectTransform playArea;
         [SerializeField] private RectTransform course;
-        [Header("Placeholder sprites (replace with the final art)")]
+        [Header("UI shapes (rails, cables, aim dots, sparks)")]
         [SerializeField] private Sprite rounded;
         [SerializeField] private float roundedBorder = 40f;
         [SerializeField] private Sprite circle;
         [SerializeField] private Sprite triangle;
-        [Tooltip("Indexed by CharacterKind (Bear, Puppy, Duck, Kitten, Rabbit, Fox, Hedgehog, Explorer).")]
-        [SerializeField] private Sprite[] characters;
+        [Header("Game art (BounceGameAssets, trimmed to the visible pixels by the scene builder)")]
+        [SerializeField] private Sprite ballSprite;
+        [SerializeField] private Sprite slingshot, towerBody, towerTop;
+        [SerializeField] private Sprite padPurple, padTrampoline;
+        [Tooltip("Sliced: its border keeps the bolted ends; the sprite height is drawn as the beam's thickness.")]
+        [SerializeField] private Sprite steelBeam;
+        [Tooltip("Sliced: its border keeps the frame planks.")]
+        [SerializeField] private Sprite woodBox;
+        [SerializeField] private Sprite targetRed, targetGreen;
+        [Tooltip("Basket escape: the crane (Pole), its rope (tiled), the hanging basket and the lever that lowers it.")]
+        [SerializeField] private Sprite pole, basket, lever, rope;
+        [Tooltip("Indexed by AnimalKind (Bear, Deer, Otter, Goat, Fox).")]
+        [SerializeField] private Sprite[] animals;
 
         public static readonly Color Purple = Hex("9b5cf6"), Purple2 = Hex("7a3fd6"), Orange = Hex("ff8a2a"), Orange2 = Hex("d96a10"),
             Blue = Hex("2f8bff"), Blue2 = Hex("1f64c9"), Green = Hex("34d37a"), Green2 = Hex("1fa75c"), Yellow = Hex("ffd23f"), Yellow2 = Hex("e0a91a"),
@@ -30,16 +41,13 @@ namespace tmkoc.bouncetorescue
             Gray = Hex("9aa3c7"), Gray2 = Hex("7b84a9"), Pink = Hex("ff9cc6"), PinkDark = Hex("ff7fb0"), Dirt = Hex("b9835a"), Grass = Hex("5cc24a"),
             Rail = new Color(60f / 255f, 70f / 255f, 120f / 255f, 0.35f), RailArrow = new Color(60f / 255f, 70f / 255f, 120f / 255f, 0.65f), Cable = Hex("4a4f86"), CableDot = Hex("6a70b8");
 
-        /// <summary>Character sprites are 256 px with a 56 px face radius, so the image is s * 128 / 56 in radius.</summary>
-        public const float CharScale = 128f / 56f;
-
         public static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out Color c); return c; }
 
-        private class PadView { public RectTransform root, body; public Image shadow, face; public float squash; public Image pole, poleBase; }
+        private class PadView { public RectTransform root, body; public float squash; public Image pole, poleBase; }
         private class BlockView { public RectTransform root; }
         private class TargetView
         {
-            public RectTransform root; public Image outer, rim, face, shine, flash, number; public RectTransform check;
+            public RectTransform root; public Image face, flash;
             public Image[] cable = new Image[3]; public Image pulse; public float flashT = 1f, pulseT = 1f; public int stateKey = -1;
         }
 
@@ -54,7 +62,6 @@ namespace tmkoc.bouncetorescue
         private int trailCount;
         private Image slingL, slingR;
         private RectTransform ballRoot, mechLayer, cableLayer, obstacleLayer, targetLayer, aimLayer, ballLayer, fxLayer, ghostLayer;
-        private Image ballBody;
         private RectTransform ghostBall;
         private Image[] ghostImages;
 
@@ -65,11 +72,19 @@ namespace tmkoc.bouncetorescue
         public Sprite Circle => circle;
         public Sprite Triangle => triangle;
         public float RoundedBorder => roundedBorder;
-        public Sprite CharacterSprite(CharacterKind kind)
+        public Sprite TowerBody => towerBody;
+        public Sprite TowerTop => towerTop;
+        public Sprite Pole => pole;
+        public Sprite Basket => basket;
+        public Sprite Lever => lever;
+        public Sprite Rope => rope;
+        public Sprite AnimalSprite(AnimalKind kind)
         {
-            int i = kind == CharacterKind.Both ? 0 : (int)kind;
-            return characters != null && i >= 0 && i < characters.Length ? characters[i] : null;
+            int i = (int)kind;
+            return animals != null && i >= 0 && i < animals.Length ? animals[i] : null;
         }
+        /// <summary>Height / width of a sprite's visible art (1 when missing).</summary>
+        public static float Aspect(Sprite s) => s != null && s.rect.width > 0f ? s.rect.height / s.rect.width : 1f;
 
         #region Primitives (game units, y down)
         public RectTransform NewRect(Transform parent, string name)
@@ -173,18 +188,46 @@ namespace tmkoc.bouncetorescue
             rt.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
         }
 
-        /// <summary>Character centred on (cx, cy); s = the GDD face radius (the sprite is 4s wide).</summary>
-        public Image Character(Transform parent, string name, CharacterKind kind, float cx, float cy, float s)
+        /// <summary>A sprite centred on (cx, cy), w x h game units (falls back to a plain box when the sprite is missing).</summary>
+        public Image Art(Transform parent, string name, Sprite sprite, float cx, float cy, float w, float h, Color? fallback = null)
         {
-            Image img = Disc(parent, name, cx, cy, s * CharScale, Color.white);
-            img.sprite = CharacterSprite(kind);
-            img.preserveAspect = true;
+            Image img = CenterBox(parent, name, cx, cy, w, h, sprite == null ? Mathf.Min(w, h) * 0.2f : 0f, sprite == null ? fallback ?? Gray : Color.white);
+            if (sprite != null) { img.sprite = sprite; img.type = Image.Type.Simple; }
             return img;
         }
-        public static void SetCharacter(Image img, float cx, float cy, float s, float time, bool joy)
+
+        /// <summary>Sliced sprite whose border (in sprite pixels) is drawn borderUnits big.</summary>
+        private static void Slice(Image img, float borderPx, float borderUnits)
         {
-            cy += joy ? -Mathf.Abs(Mathf.Sin(time * 7f)) * s * 0.35f : Mathf.Sin(time * 2f) * s * 0.04f;
-            SetDisc(img, cx, cy, s * CharScale);
+            if (img.sprite == null) return;
+            img.type = Image.Type.Sliced;
+            img.fillCenter = true;
+            img.pixelsPerUnitMultiplier = Mathf.Max(0.01f, borderPx / Mathf.Max(0.5f, borderUnits));
+        }
+
+        /// <summary>Steel beam centred on (cx, cy): length along its axis, the sprite's height drawn as thickness; bolted ends kept.</summary>
+        public Image Beam(Transform parent, string name, float cx, float cy, float length, float thickness, bool vertical)
+        {
+            Image img = Art(parent, name, steelBeam, cx, cy, length, thickness, Gray);
+            if (steelBeam != null) Slice(img, steelBeam.rect.height, thickness);
+            if (vertical) img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            return img;
+        }
+
+        /// <summary>Wooden crate centred on (cx, cy), stretched to w x h with its frame planks kept.</summary>
+        public Image Crate(Transform parent, string name, float cx, float cy, float w, float h)
+        {
+            Image img = Art(parent, name, woodBox, cx, cy, w, h, Wood);
+            if (woodBox != null) Slice(img, Mathf.Max(1f, woodBox.border.y), Mathf.Min(w, h) * 0.17f);
+            return img;
+        }
+
+        /// <summary>A steel beam for long, thin rects (either way round), a crate for chunky ones.</summary>
+        private void Obstacle(Transform parent, string name, float cx, float cy, float w, float h)
+        {
+            float lo = Mathf.Min(w, h), hi = Mathf.Max(w, h);
+            if (hi / lo >= 2.2f) Beam(parent, name, cx, cy, hi, lo, h > w);
+            else Crate(parent, name, cx, cy, w, h);
         }
         #endregion
 
@@ -226,19 +269,20 @@ namespace tmkoc.bouncetorescue
 
         private void BuildLauncher(Transform parent, Vector2 s)
         {
-            float g = BounceSim.GroundY;
-            Box(parent, "TowerShadow", s.x - 62, s.y + 34, 124, g - s.y - 34 + 14, 10, Wood2);
-            Box(parent, "Tower", s.x - 62, s.y + 34, 124, g - s.y - 34 + 8, 10, Wood);
-            Box(parent, "DeckShadow", s.x - 76, s.y + 24, 152, 22, 10, Wood2);
-            Box(parent, "Deck", s.x - 76, s.y + 20, 152, 22, 10, WoodLight);
-            for (float y = s.y + 70; y < g; y += 46) Box(parent, "Rung", s.x - 52, y, 104, 8, 4, Wood2);
-            Box(parent, "PostL", s.x - 34, s.y - 26, 12, 56, 5, Wood2);
-            Box(parent, "PostR", s.x + 22, s.y - 26, 12, 56, 5, Wood2);
-            Disc(parent, "CapL", s.x - 28, s.y - 26, 9, Red);
-            Disc(parent, "CapR", s.x + 28, s.y - 26, 9, Red);
-            slingL = Line(parent, "BandL", new Vector2(s.x - 28, s.y - 26), s, 7, Red2);
-            slingR = Line(parent, "BandR", new Vector2(s.x + 28, s.y - 26), s, 7, Red2);
+            // Tower (dirt pillar + grass cap) standing on the field, the slingshot planted on top.
+            float g = BounceSim.GroundY, capTop = s.y + 40f, capW = 150f, capH = capW * Aspect(towerTop);
+            Art(parent, "Tower", towerBody, s.x, (capTop + capH * 0.5f + g + 14f) * 0.5f, 118f, g + 14f - capTop - capH * 0.5f, Wood);
+            Art(parent, "TowerTop", towerTop, s.x, capTop + capH * 0.5f, capW, capH, Grass);
+            float h = SlingH, w = h / Aspect(slingshot);
+            Art(parent, "Slingshot", slingshot, s.x, SlingTop(s) + h * 0.5f, w, h, Wood);
+            slingL = Line(parent, "BandL", BandAnchor(s, -1), s, 7, Red2);
+            slingR = Line(parent, "BandR", BandAnchor(s, 1), s, 7, Red2);
         }
+
+        // Slingshot sprite: 100 units tall, its top 50 above the ball; the red tapes sit 18% down, 36.5% of its width off centre.
+        private const float SlingH = 100f;
+        private static float SlingTop(Vector2 s) => s.y - 50f;
+        private Vector2 BandAnchor(Vector2 s, int side) => new Vector2(s.x + side * 0.365f * SlingH / Aspect(slingshot), SlingTop(s) + SlingH * 0.18f);
 
         private PadView BuildPad(PadSpec p, bool panel)
         {
@@ -248,58 +292,44 @@ namespace tmkoc.bouncetorescue
             v.root.pivot = new Vector2(0.5f, 0.5f);
             v.root.sizeDelta = new Vector2(p.w, p.h);
             v.root.localRotation = Quaternion.Euler(0f, 0f, -p.angle * Mathf.Rad2Deg);
-            Color c1, c2;
-            if (panel) { c1 = Blue; c2 = Blue2; }
-            else switch (p.color) { case PadColor.Orange: c1 = Orange; c2 = Orange2; break; case PadColor.Blue: c1 = Blue; c2 = Blue2; break; default: c1 = Purple; c2 = Purple2; break; }
-            if (panel) { c1 = Gray; c2 = Gray2; }
-            if (!panel)
-            {
-                Image l1 = CenterBox(v.root, "LegL", 0, 0, 14, 18, 4, c2); l1.rectTransform.anchorMin = l1.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                l1.rectTransform.anchoredPosition = new Vector2(-p.w / 2f + 21f, -(p.h / 2f + 7f));
-                Image l2 = CenterBox(v.root, "LegR", 0, 0, 14, 18, 4, c2); l2.rectTransform.anchorMin = l2.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                l2.rectTransform.anchoredPosition = new Vector2(p.w / 2f - 21f, -(p.h / 2f + 7f));
-            }
             v.body = NewRect(v.root, "Body");
             v.body.anchorMin = v.body.anchorMax = v.body.pivot = new Vector2(0.5f, 0.5f);
             v.body.anchoredPosition = Vector2.zero; v.body.sizeDelta = new Vector2(p.w, p.h);
-            v.shadow = StretchBox(v.body, "Shadow", panel ? 8f : p.h / 2f, c2, new Vector2(0f, -3f));
-            v.face = StretchBox(v.body, "Face", panel ? 8f : p.h / 2f, c1, new Vector2(0f, 2f));
             if (panel)
             {
-                foreach (float bx in new[] { -p.w / 2f + 16f, 0f, p.w / 2f - 16f })
-                {
-                    Image bolt = Disc(v.body, "Bolt", 0, 0, 6, Gray2);
-                    bolt.rectTransform.anchorMin = bolt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                    bolt.rectTransform.anchoredPosition = new Vector2(bx, 0f);
-                }
+                // Slanted panel = a steel beam a little thicker than its collision box.
+                Image beam = Beam(v.body, "Beam", 0f, 0f, p.w, p.h * 1.4f, false);
+                Center(beam.rectTransform, Vector2.zero);
+            }
+            else
+            {
+                // Bounce pad sprite (purple pad / red-blue trampoline): the collision top lies 30% down the sprite, on its face.
+                Sprite sp = p.color == PadColor.Purple ? padPurple : padTrampoline;
+                float w = p.w * 1.06f, h = w * Aspect(sp);
+                Image art = Art(v.body, "Pad", sp, 0f, 0f, w, h, p.color == PadColor.Purple ? Purple : Blue);
+                Center(art.rectTransform, new Vector2(0f, p.h * 0.5f - h * 0.2f));
             }
             if (p.move.enabled) BuildRail(p.move, p.x, p.y, p.w, p.h);
             if (p.lift.enabled)
             {
-                v.pole = Box(obstacleLayer, "LiftPole", p.x - 8, p.y + 14, 16, 100, 4, Gray2);
-                v.poleBase = Box(obstacleLayer, "LiftBase", p.x - 26, BounceSim.GroundY - 4, 52, 14, 6, Gray);
+                // lift pole: a dirt pillar standing on a grass cap (same art as the towers)
+                v.pole = Box(obstacleLayer, "LiftPole", p.x - 10, p.y + 14, 20, 100, 0, Wood);
+                if (towerBody != null) { v.pole.sprite = towerBody; v.pole.color = Color.white; }
+                v.poleBase = Box(obstacleLayer, "LiftBase", p.x - 34, BounceSim.GroundY - 4, 68, 68 * Aspect(towerTop), 0, Grass);
+                if (towerTop != null) { v.poleBase.sprite = towerTop; v.poleBase.color = Color.white; }
                 v.pole.transform.SetAsFirstSibling(); v.poleBase.transform.SetAsFirstSibling();
             }
             return v;
         }
 
-        private Image StretchBox(RectTransform parent, string name, float radius, Color c, Vector2 offset)
+        /// <summary>Re-anchors a child to its parent's centre at the given offset (y up).</summary>
+        private static void Center(RectTransform rt, Vector2 offset)
         {
-            RectTransform rt = NewRect(parent, name);
-            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = offset;
-            var img = rt.gameObject.AddComponent<Image>();
-            Style(img, radius, c);
-            return img;
         }
 
-        private void BuildBlock(BlockSpec b)
-        {
-            float r = Mathf.Min(b.w, b.h) * 0.28f;
-            Box(obstacleLayer, "BlockShadow", b.x - b.w / 2, b.y - b.h / 2 + 4, b.w, b.h, r, Yellow2);
-            Box(obstacleLayer, "Block", b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, r, Yellow);
-            Box(obstacleLayer, "BlockShine", b.x - b.w / 2 + 8, b.y - b.h / 2 + 8, b.w - 16, 10, 5, Hex("ffe98a"));
-        }
+        private void BuildBlock(BlockSpec b) => Obstacle(obstacleLayer, "Block", b.x, b.y, b.w, b.h);
 
         private BlockView BuildBarrier(BlockSpec b)
         {
@@ -308,14 +338,8 @@ namespace tmkoc.bouncetorescue
             v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
             v.root.pivot = new Vector2(0.5f, 0.5f);
             v.root.sizeDelta = new Vector2(b.w, b.h);
-            StretchBox(v.root, "Shadow", b.w * 0.45f, Red2, new Vector2(0f, -4f));
-            StretchBox(v.root, "Face", b.w * 0.45f, Red, Vector2.zero);
-            for (float y = 22; y < b.h - 14; y += 34)
-            {
-                Image stripe = CenterBox(v.root, "Stripe", 0, 0, b.w - 10, 10, 5, Hex("ff9a94"));
-                stripe.rectTransform.anchorMin = stripe.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-                stripe.rectTransform.anchoredPosition = new Vector2(0f, -y);
-            }
+            Obstacle(v.root, "Beam", 0f, 0f, b.w, b.h);
+            Center((RectTransform)v.root.GetChild(0), Vector2.zero);
             if (b.move.enabled) BuildRail(b.move, b.x, b.y, b.w, b.h);
             return v;
         }
@@ -339,7 +363,7 @@ namespace tmkoc.bouncetorescue
             }
         }
 
-        private static readonly Color TgtIdleBase = Hex("b8321f"), TgtIdleRim = Hex("fff3d6"), TgtIdleFace = Hex("ff5a36"), TgtIdleShine = Hex("ffb238");
+        private static readonly Color TgtIdleFace = Hex("ff5a36");
 
         private TargetView BuildTarget(TargetSpec t, int index)
         {
@@ -361,18 +385,9 @@ namespace tmkoc.bouncetorescue
             v.root.anchorMin = v.root.anchorMax = new Vector2(0f, 1f);
             v.root.pivot = new Vector2(0.5f, 0.5f);
             v.root.sizeDelta = new Vector2(t.r * 2f + 12f, t.r * 2f + 12f);
-            v.outer = ChildDisc(v.root, "Base", t.r + 6f, new Vector2(0f, -6f), TgtIdleBase);
-            v.rim = ChildDisc(v.root, "Rim", t.r + 6f, Vector2.zero, TgtIdleRim);
-            v.face = ChildDisc(v.root, "Face", t.r - 2f, Vector2.zero, TgtIdleFace);
-            v.shine = ChildDisc(v.root, "Shine", t.r - 12f, new Vector2(0f, 4f), TgtIdleShine);
-            ChildDisc(v.root, "Dot", t.r * 0.32f, Vector2.zero, Color.white);
-            RectTransform check = NewRect(v.root, "Check");
-            check.anchorMin = check.anchorMax = check.pivot = new Vector2(0.5f, 0.5f);
-            check.sizeDelta = Vector2.zero;
-            Line(check, "CheckA", new Vector2(-14, 0), new Vector2(-3, 11), 8, Color.white);
-            Line(check, "CheckB", new Vector2(-3, 11), new Vector2(16, -12), 8, Color.white);
-            check.gameObject.SetActive(false);
-            v.check = check;
+            // Red target until it is hit, then the green one (the art is round; its thickness shows at the bottom).
+            v.face = ChildDisc(v.root, "Face", t.r + 6f, Vector2.zero, targetRed != null ? Color.white : TgtIdleFace);
+            if (targetRed != null) { v.face.sprite = targetRed; v.face.preserveAspect = true; }
             if (t.number > 0)
             {
                 Image bubble = ChildDisc(v.root, "NumberBubble", 14f, new Vector2(-t.r + 4f, t.r - 4f), Color.white);
@@ -413,13 +428,12 @@ namespace tmkoc.bouncetorescue
             ballRoot.pivot = new Vector2(0.5f, 0.5f);
             ballRoot.sizeDelta = new Vector2(BounceSim.BallRadius * 2f, BounceSim.BallRadius * 2f);
             ballRoot.anchoredPosition = new Vector2(s.x, -s.y);
-            ChildDisc(ballRoot, "Shadow", BounceSim.BallRadius, new Vector2(2f, -4f), new Color(0, 0, 0, 0.18f));
-            ballBody = ChildDisc(ballRoot, "Body", BounceSim.BallRadius, Vector2.zero, Red2);
-            ChildDisc(ballRoot, "Face", BounceSim.BallRadius - 1.5f, new Vector2(-0.5f, 0.5f), Red);
-            ChildDisc(ballRoot, "Shine", 4.5f, new Vector2(-5f, 6f), Hex("ffb3b3"));
+            Image body = ChildDisc(ballRoot, "Body", BounceSim.BallRadius, Vector2.zero, ballSprite != null ? Color.white : Red);
+            if (ballSprite != null) body.sprite = ballSprite;
             for (int i = 0; i < trailPoints.Length; i++)
             {
                 Image t = Disc(ballLayer, "Trail", 0, 0, BounceSim.BallRadius * 0.6f, Red);
+                if (ballSprite != null) t.sprite = ballSprite;
                 t.transform.SetAsFirstSibling();
                 t.gameObject.SetActive(false);
                 trail.Add(t);
@@ -433,8 +447,9 @@ namespace tmkoc.bouncetorescue
             ghostBall.pivot = new Vector2(0.5f, 0.5f);
             ghostBall.sizeDelta = new Vector2(BounceSim.BallRadius * 2f, BounceSim.BallRadius * 2f);
             var img = ghostBall.gameObject.AddComponent<Image>();
-            img.sprite = circle; img.raycastTarget = false;
-            img.color = new Color(0.06f, 0.22f, 0.42f, 0.4f);
+            // faint copy of the ball for the tutorial hand
+            img.sprite = ballSprite != null ? ballSprite : circle; img.raycastTarget = false;
+            img.color = new Color(1f, 1f, 1f, 0.4f);
             ghostBall.gameObject.SetActive(false);
         }
         #endregion
@@ -477,12 +492,13 @@ namespace tmkoc.bouncetorescue
             if (key != v.stateKey)
             {
                 v.stateKey = key;
-                // not hit yet = warm red / orange / yellow (faded while still locked), hit = green
-                v.outer.color = isDone ? Green2 : (locked ? Hex("c98a70") : TgtIdleBase);
-                v.rim.color = isDone ? Hex("e9fff3") : TgtIdleRim;
-                v.face.color = isDone ? Green : (locked ? Hex("f2a98a") : TgtIdleFace);
-                v.shine.color = isDone ? Hex("5ee89a") : (locked ? Hex("f7cf9a") : TgtIdleShine);
-                v.check.gameObject.SetActive(isDone);
+                // not hit yet = red target (faded while still locked), hit = green target
+                if (targetRed != null && targetGreen != null)
+                {
+                    v.face.sprite = isDone ? targetGreen : targetRed;
+                    v.face.color = new Color(1f, 1f, 1f, locked ? 0.5f : 1f);
+                }
+                else v.face.color = isDone ? Green : (locked ? Hex("f2a98a") : TgtIdleFace);
             }
             // cable: target -> down -> along the ground -> up to the mechanism
             float endX = data.cableToX, gy = BounceSim.GroundY + 22f;
@@ -576,9 +592,9 @@ namespace tmkoc.bouncetorescue
         {
             if (slingL == null) return;
             Vector2 s = data.launcher;
-            Vector2 la = new Vector2(s.x - 28, s.y - 26), ra = new Vector2(s.x + 28, s.y - 26);
+            Vector2 la = BandAnchor(s, -1), ra = BandAnchor(s, 1);
             if (pulled) { SetLine(slingL, la, ballPos + new Vector2(-6, 2), 7); SetLine(slingR, ra, ballPos + new Vector2(6, 2), 7); }
-            else { Vector2 m = new Vector2(s.x, s.y - 8); SetLine(slingL, la, m, 7); SetLine(slingR, ra, m, 7); }
+            else { Vector2 m = new Vector2(s.x, s.y - 4); SetLine(slingL, la, m, 7); SetLine(slingR, ra, m, 7); }
         }
 
         public void PushTrail(Vector2 p)
@@ -594,7 +610,7 @@ namespace tmkoc.bouncetorescue
                 Vector2 q = trailPoints[i + 1];
                 trail[i].rectTransform.anchoredPosition = new Vector2(q.x, -q.y);
                 float k = 1f - (float)i / trail.Count;
-                trail[i].color = new Color(Red.r, Red.g, Red.b, k * 0.35f);
+                trail[i].color = ballSprite != null ? new Color(1f, 1f, 1f, k * 0.35f) : new Color(Red.r, Red.g, Red.b, k * 0.35f);
             }
         }
         public void ClearTrail()

@@ -5,9 +5,11 @@ namespace tmkoc.bouncetorescue
 {
     public enum PadColor { Purple, Orange, Blue }
     public enum MoveAxis { X, Y }
-    public enum CharacterKind { Bear, Puppy, Duck, Kitten, Rabbit, Fox, Hedgehog, Explorer, Both }
-    public enum MechanismKind { Lift, Bridge, Canal, Basket, Gate, Train, MainGate }
+    /// <summary>The baby animals (the user's face sprites in BounceGameAssets) stuck in the cage until the target is hit.</summary>
+    public enum AnimalKind { Bear, Deer, Otter, Goat, Fox }
     public enum RewardKind { Sticker, Badge }
+    /// <summary>How the animal is stuck: a steel-beam cage on a tower, or a basket hanging from the crane (lowered by its lever).</summary>
+    public enum EscapeKind { Cage, Basket }
 
     /// <summary>Automatic back-and-forth movement along one axis (dwell at each end, eased travel). Game units, y down.</summary>
     [Serializable]
@@ -71,8 +73,8 @@ namespace tmkoc.bouncetorescue
         public string tip;
         public RewardKind reward;
         public string rewardTitle;
-        public CharacterKind character;
-        public MechanismKind mechanism;
+        [Tooltip("Animals stuck in the cage / basket on the right (one, or two on the last level).")]
+        public AnimalKind[] animals = { AnimalKind.Bear };
         public Vector2 launcher = new Vector2(150f, 250f);
         public PadSpec[] pads = new PadSpec[0];
         public BlockSpec[] blocks = new BlockSpec[0];
@@ -80,7 +82,10 @@ namespace tmkoc.bouncetorescue
         public BlockSpec[] barriers = new BlockSpec[0];
         public TargetSpec[] targets = new TargetSpec[0];
         public string finalTarget = "t";
-        public float cableToX = 1130f;
+        [Tooltip("Cage on a tower, or basket on the crane (the lever turns and lowers it).")]
+        public EscapeKind escape = EscapeKind.Cage;
+        [Tooltip("Course x of the cage tower, or of the crane's lever; the target cables run along the ground to it.")]
+        public float cableToX = 1185f;
         [Tooltip("Shot that solves stage 1 / stage 2 (found by the editor solver), for the demo hand.")]
         public HintShot hintStage1, hintStage2;
 

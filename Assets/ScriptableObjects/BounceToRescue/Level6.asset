@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level6
   m_EditorClassIdentifier: 
-  title: Three Bounces to Safety
-  objective: Clear the wall and the roof to reach the hedgehog's button.
-  tip: One pad, two obstacles. Lob the ball over the wall and under the roof.
+  title: Over and Under
+  objective: Clear the beam and the roof to reach the otter's target.
+  tip: One pad, two obstacles. Lob the ball over the beam and under the roof.
   reward: 0
   rewardTitle: Triple Bounce
-  character: 6
-  mechanism: 1
+  animals: 02000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 440
@@ -71,9 +70,9 @@ MonoBehaviour:
   barriers: []
   targets:
   - id: t
-    x: 1030
-    y: 430
-    r: 50
+    x: 935
+    y: 470
+    r: 48
     number: 0
     needs: 
     move:
@@ -85,11 +84,12 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 1
+  cableToX: 1218
   hintStage1:
     valid: 1
     angleDeg: 10
-    power: 0.46
+    power: 0.42
     phase: 0
   hintStage2:
     valid: 0

@@ -22,10 +22,10 @@ MainCanvas                 Canvas + CanvasScaler (1920x1080, match height) + Tab
   BGPanel/Background       plain fill behind everything
   LevelMain/PlayArea       1280x720 course, scaled by TabSwitcher to fit any phone / tablet
     ArenaBackground        the toy-park picture, edges extended to fill any screen
-    Course                 CourseView + MechanismView: launcher, pads, blocks, barriers, targets, rescue machine, ball
+    Course                 CourseView + MechanismView: launcher, pads, blocks, barriers, targets, caged animal on its tower or the basket on the crane, ball
     DragArea               pull back anywhere near the ball and let go (LaunchDragHandle)
     TutorialHand           level 1 + after 10 s idle: hand presses the ball, drags one faint ghost ball back, releases
-  HUD                      SafeAreaFitter: back button (left), lives pill (right), target pips (levels with two buttons)
+  HUD                      back button (left), lives pill (right), target pips (levels with two targets); never moved at runtime
   ConfettiLayer            ConfettiBurst
 StoryCanvas_Root           StoryController: opening story (first launch) + ending story (after the last rescue)
 Scripts
@@ -53,28 +53,28 @@ Scripts
 Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6. Smiling, clear and slow, short lines. Never scolding: misses are always encouraging. No line says a level number.
 
 
-### Opening story (first launch only; 3 slides, pictures story_1-3.png; the captions in the builder's BuildStory() are the same text)
+### Opening story (first launch only; 3 slides, pictures Story/story_1-3.png made from the game art by Docs/Tools/make_story_art.py; the captions in the builder's BuildStory() are the same text)
 
 | Key | Line | Emotion |
 |---|---|---|
-| `slide1` | "Oh no! The toy park's rescue machines stopped working!" | Excited |
-| `slide2` | "Our friends are waiting for help. Follow the cable to the big green button!" | Encouraging |
-| `slide3` | "Pull back the ball and let go. Bounce it on the pads to hit the button!" | Encouraging |
+| `slide1` | "Oh no! Our baby animal friends are stuck in cages and baskets!" | Excited |
+| `slide2` | "Hit the red target to set a friend free. It turns green when you hit it!" | Encouraging |
+| `slide3` | "Pull back the ball and let go. Bounce it on the pads to hit the target!" | Encouraging |
 
-### Level intros (friend + objective in one line, never a level number; friends: Teddy, puppy, duck, kitten, explorer, hedgehog, fox, Teddy in the train, rabbit, Teddy and puppy)
+### Level intros (animal + objective in one line, never a level number; animals: bear, deer, otter, goat, fox, otter, fox, goat, deer, bear and deer)
 
 | Key | Line | Emotion |
 |---|---|---|
-| `levelintro1` | "Teddy is stuck up high! Pull the ball back and let go. Bounce it on the purple pad to hit the green button!" | Encouraging |
-| `levelintro2` | "The puppy needs a bridge! The pad is up high. Try a new pull to bounce the ball to the button." | Encouraging |
-| `levelintro3` | "The duck is waiting by the canal! Bounce the ball through the little gap to hit the button." | Cheerful |
-| `levelintro4` | "The kitten is in the basket! Bounce on the pad, miss the moving wall, and hit the button." | Excited |
-| `levelintro5` | "The explorer is behind the big gate! Hit button one first, then button two." | Excited |
-| `levelintro6` | "The hedgehog is far away! Bounce over the wall and under the roof to reach the button." | Informative |
-| `levelintro7` | "The fox needs help! Bounce on the moving pad and over the tall wall to the button." | Excited |
-| `levelintro8` | "Teddy's train is stuck! Hit the blue panel at the top first, then the button." | Informative |
-| `levelintro9` | "The rabbit is waiting! Only one pad, and the button is moving. Watch it, then let go!" | Excited |
-| `levelintro10` | "Teddy and the puppy are waiting! Hit button one, then button two, to open the big gate!" | Excited |
+| `levelintro1` | "The baby bear is stuck up in a basket! Pull the ball back and let go. Bounce it on the purple pad to hit the red target!" | Encouraging |
+| `levelintro2` | "The baby deer is stuck! The pad is up high. Try a new pull to bounce the ball to the target." | Encouraging |
+| `levelintro3` | "The baby otter is up in the basket! Bounce the ball through the little gap to hit the target." | Cheerful |
+| `levelintro4` | "The baby goat is stuck! Bounce on the pad, miss the moving beam, and hit the target." | Excited |
+| `levelintro5` | "The baby fox is stuck! Hit target one first, then target two." | Excited |
+| `levelintro6` | "The otter is in the basket again! Bounce over the beam and under the roof to reach the target." | Informative |
+| `levelintro7` | "The little fox needs help! Bounce on the moving pad and over the tall beam to the target." | Excited |
+| `levelintro8` | "The goat is up in the basket! Hit the steel beam at the top first, then the target." | Informative |
+| `levelintro9` | "The deer is waiting! Only one pad, and the target is moving. Watch it, then let go!" | Excited |
+| `levelintro10` | "The bear and the deer are stuck together! Hit target one, then target two, to open the big cage!" | Excited |
 
 ### First bounce (level 1 only: the ball lands on a pad for the first time)
 
@@ -99,19 +99,19 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | `miss3` | "Oh, the ball fell down. Let's try another bounce!" | Encouraging |
 | `miss4` | "That's okay! Try a different pull." | Encouraging |
 
-### Button one done (the two-button levels only; the second pad rises) - one picked at random
+### Target one done (the two-target levels only; the second pad rises) - one picked at random
 
 | Key | Line | Emotion |
 |---|---|---|
-| `stagedone1` | "Button one is done! Watch the pad rise!" | Excited |
-| `stagedone2` | "Click! The first button is on. Now the next one!" | Cheerful |
+| `stagedone1` | "Target one is done! Watch the pad rise!" | Excited |
+| `stagedone2` | "Yay, it turned green! Now the next target!" | Cheerful |
 
 ### Level won (as the rescue starts) - one picked at random
 
 | Key | Line | Emotion |
 |---|---|---|
-| `levelwin1` | "Yay! You rescued our friend!" | Excited |
-| `levelwin2` | "Hooray! The machine is working again!" | Excited |
+| `levelwin1` | "Yay! You set our friend free!" | Excited |
+| `levelwin2` | "Hooray! Our little friend is free!" | Excited |
 | `levelwin3` | "Woo-hoo! Super bounce, super rescue!" | Excited |
 | `levelwin4` | "Yay! Our friend is safe and happy!" | Cheerful |
 
@@ -128,7 +128,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | Key | Line | Emotion |
 |---|---|---|
 | `idle1` | "Pull the ball back, then let go!" | Encouraging |
-| `idle2` | "Let's play! Pull back the ball and bounce it to the button!" | Cheerful |
+| `idle2` | "Let's play! Pull back the ball and bounce it to the target!" | Cheerful |
 
 ### Help shot (3 misses in a row: the hand shows the way) - one picked at random, at most every 12 s
 
@@ -141,7 +141,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 
 | Key | Line | Emotion |
 |---|---|---|
-| `outro1` | "Hooray! Teddy, the puppy and all our friends are rescued! You are a Bounce Rescue Hero!" | Excited |
+| `outro1` | "Hooray! All the baby animals are free! You are a Bounce Rescue Hero!" | Excited |
 
 <!-- voice-script:end -->
 
@@ -157,8 +157,8 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | `firstbounce` | level 1 only: the ball lands on a pad for the first time | `BounceMissionController` -> `PlayFirstBounce()` |
 | `bounce1-3` | the ball bounces on a pad (throttled) | `PlayBounce()` |
 | `miss1-4` | the ball fell or flew away (throttled) | `BounceMissionController.EndAttempt` -> `PlayMiss()` |
-| `stagedone1-2` | button one is hit on the two-button levels | `PlayStageDone()` |
-| `levelwin1-4` | the last button is hit and the rescue starts | `PlayLevelWin()` |
+| `stagedone1-2` | target one is hit on the two-target levels | `PlayStageDone()` |
+| `levelwin1-4` | the last target is hit (the cage opens / the basket is lowered) | `PlayLevelWin()` |
 | `levellose1-3` | the last life is lost (3 per level, 5 from level 5), then the retry pop-up | `BounceMissionController.LoseRoutine` -> `PlayLevelLose()` |
 | `idle1-2` | no touch for ~10 s, the hand hint starts | `TutorialController` -> `PlayIdle()` |
 | `helpshot1-2` | 3 misses in a row, the hand shows the shot | `TutorialController.ShowHelp` -> `PlayHelpShot()` |
@@ -192,11 +192,11 @@ No clips are assigned. Add them to `SoundManager.sfxData` (type + clip + volume;
 | `PadBounce` | `sfx_pad_bounce.wav` | the ball bounces on a pad (springy boing) |
 | `BlockThud` | `sfx_block_thud.wav` | the ball hits a block or barrier |
 | `PanelClang` | `sfx_panel_clang.wav` | the ball hits the slanted panel (level 8) |
-| `TargetClick` | `sfx_target_click.wav` | a green button is pressed |
+| `TargetClick` | `sfx_target_click.wav` | a target is hit and turns green |
 | `Miss` | `sfx_miss.wav` | the ball falls off the bottom or leaves the screen (soft "whoosh-bonk"); also costs a life |
 | `Reload` | `sfx_reload.wav` | a new ball pops onto the launcher |
-| `LiftMotor` | `sfx_lift_motor.wav` | the second pad rises after button one |
-| `MechanismMotor` | `sfx_mechanism_motor.wav` | the rescue machine runs (lift, bridge, canal, basket, gate, train) |
-| `Whistle` | `sfx_train_whistle.wav` | the train whistle on the train level |
+| `LiftMotor` | `sfx_lift_motor.wav` | the second pad rises after target one |
+| `MechanismMotor` | `sfx_mechanism_motor.wav` | the cage lifts off, or the crane lowers the basket, and the animal is free |
+| `LeverPull` | `sfx_lever_pull.wav` | the crane's lever is thrown (basket levels; played by MechanismView) |
 | `Cheer` | `sfx_cheer.wav` | kids cheering on the rescue |
 | `Confetti` | `sfx_confetti.wav` | confetti pops |

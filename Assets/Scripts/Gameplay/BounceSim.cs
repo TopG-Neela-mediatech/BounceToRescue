@@ -11,6 +11,22 @@ namespace tmkoc.bouncetorescue
     /// Pure maths (no scene objects), so the editor solver and the play-mode game run the very same code.
     /// Coordinates are game units: x right, y DOWN, a 1280 x 720 course, ground line at y 676.
     /// </summary>
+    /// <summary>
+    /// How bouncy each surface is (rebound factor: 1 = the ball keeps all its speed, 0.5 = half). Tune the game feel here;
+    /// the editor solver uses the same numbers, so re-run Tools > Bounce To Rescue > Solve Hint Shots after a change.
+    /// </summary>
+    public static class SurfaceBounce
+    {
+        /// <summary>Purple star pad ("Bounce pad"): the steady, standard bounce.</summary>
+        public const float PurplePad = 0.86f;
+        /// <summary>Red trampoline ("Bounce pad 2", the orange / blue pads in the level data, incl. moving and rising pads): extra springy.</summary>
+        public const float RedPad = 1.0f;
+        /// <summary>The red / green target when the ball touches it.</summary>
+        public const float Target = 0.6f;
+
+        public static float ForPad(PadColor color) => color == PadColor.Purple ? PurplePad : RedPad;
+    }
+
     public class BounceSim
     {
         public const float Gravity = 1000f, BallRadius = 15f, GroundY = 676f, OutY = 900f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
@@ -84,7 +100,7 @@ namespace tmkoc.bouncetorescue
         {
             int n = 0;
             const float h = Step;
-            for (int i = 0; i < padCount; i++) { var s = level.pads[i]; Fill(ref n, Kind.Pad, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, s.bounce, 0f, 0f); }
+            for (int i = 0; i < padCount; i++) { var s = level.pads[i]; Fill(ref n, Kind.Pad, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, SurfaceBounce.ForPad(s.color), 0f, 0f); }
             for (int i = 0; i < panelCount; i++) { var s = level.panels[i]; Fill(ref n, Kind.Panel, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, s.bounce, 0f, 0f); }
             for (int i = 0; i < blockCount; i++) { var s = level.blocks[i]; Fill(ref n, Kind.Block, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.4f, 0f); }
             for (int i = 0; i < barrierCount; i++) { var s = level.barriers[i]; Fill(ref n, Kind.Barrier, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.5f, 0f); }
@@ -120,7 +136,7 @@ namespace tmkoc.bouncetorescue
             }
             b.x += nx * pen; b.y += ny * pen;
             float rvx = b.vx - c.vx, rvy = b.vy - c.vy, vn = rvx * nx + rvy * ny;
-            float e = c.kind == Kind.Target ? 0.35f : c.e;
+            float e = c.kind == Kind.Target ? SurfaceBounce.Target : c.e;
             if (vn < 0f)
             {
                 float k = (1f + e) * vn;

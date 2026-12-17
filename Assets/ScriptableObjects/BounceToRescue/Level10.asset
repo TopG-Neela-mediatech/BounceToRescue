@@ -12,14 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level10
   m_EditorClassIdentifier: 
-  title: Open the Main Rescue Gate
-  objective: Restore the main course and release Teddy and the puppy.
-  tip: Target 1 first. Then catch the moving pad and pass the barrier for target
-    2.
+  title: The Big Rescue
+  objective: Hit target 1, then target 2, to free the bear and the deer.
+  tip: Target 1 first. Then catch the moving pad and pass the beam for target 2.
   reward: 1
   rewardTitle: Master Bounce Rescuer
-  character: 8
-  mechanism: 6
+  animals: 0000000001000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 370
@@ -46,7 +44,7 @@ MonoBehaviour:
     w: 130
     h: 20
     angle: 0
-    bounce: 0.86
+    bounce: 1
     color: 2
     move:
       enabled: 1
@@ -106,7 +104,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t2
-  cableToX: 1150
+  escape: 0
+  cableToX: 1190
   hintStage1:
     valid: 1
     angleDeg: 10
@@ -114,7 +113,7 @@ MonoBehaviour:
     phase: 0
   hintStage2:
     valid: 1
-    angleDeg: 29.5
-    power: 0.34
-    phase: 6.4
+    angleDeg: 47.5
+    power: 0.38
+    phase: 6
   requirePanelHit: 0

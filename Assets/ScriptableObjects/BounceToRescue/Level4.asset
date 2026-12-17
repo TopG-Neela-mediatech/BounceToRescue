@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level4
   m_EditorClassIdentifier: 
-  title: Time the Kitten Rescue
-  objective: Bounce past the moving wall and hit the kitten basket's button.
-  tip: One pad. Watch the moving wall, then let go when the way is clear.
+  title: Free the Baby Goat
+  objective: Bounce past the moving beam and hit the goat's target.
+  tip: One pad. Watch the moving beam, then let go when the way is clear.
   reward: 0
   rewardTitle: Perfect Timing
-  character: 3
-  mechanism: 3
+  animals: 03000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 520
@@ -72,7 +71,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 0
+  cableToX: 1185
   hintStage1:
     valid: 1
     angleDeg: 44.5

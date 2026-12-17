@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: BounceToRescueOutro
   m_EditorClassIdentifier: 
   slides:
-  - backgroundSprite: {fileID: 21300000, guid: b0a8448c4f23ea6468c19657be1adb35, type: 3}
-    foregroundSprite: {fileID: 21300000, guid: 925fdeadcd86fd64aba79504605333e8, type: 3}
-    captionText: Hooray! Teddy, the puppy and all our friends are rescued! You are
-      a Bounce Rescue Hero!
+  - backgroundSprite: {fileID: 21300000, guid: df1cdb696332a224da6ef7258deea078, type: 3}
+    foregroundSprite: {fileID: -1266373445036665370, guid: 8df167fec1308f340ae050020f5ebfcd, type: 3}
+    captionText: Hooray! All the baby animals are free! You are a Bounce Rescue Hero!
     displayDuration: 4
     transitionIn: 0
     transitionOut: 1

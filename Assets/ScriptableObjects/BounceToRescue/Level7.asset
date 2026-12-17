@@ -13,12 +13,11 @@ MonoBehaviour:
   m_Name: Level7
   m_EditorClassIdentifier: 
   title: Catch the Moving Pad
-  objective: Intercept the moving pad and clear the tall wall.
-  tip: Only the moving pad bounces. Pick your moment, then clear the wall.
+  objective: Intercept the moving pad and clear the tall beam.
+  tip: Only the moving pad bounces. Pick your moment, then clear the beam.
   reward: 0
   rewardTitle: Moving Pad Pilot
-  character: 5
-  mechanism: 3
+  animals: 04000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 420
@@ -26,7 +25,7 @@ MonoBehaviour:
     w: 160
     h: 20
     angle: 0
-    bounce: 0.86
+    bounce: 1
     color: 2
     move:
       enabled: 1
@@ -85,12 +84,13 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 0
+  cableToX: 1185
   hintStage1:
     valid: 1
-    angleDeg: 32.5
-    power: 0.5
-    phase: 2
+    angleDeg: 13
+    power: 0.42
+    phase: 1.2
   hintStage2:
     valid: 0
     angleDeg: 0

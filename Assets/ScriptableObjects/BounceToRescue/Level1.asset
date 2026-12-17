@@ -12,14 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level1
   m_EditorClassIdentifier: 
-  title: Lower Teddy's Lift
-  objective: Hit the release target to lower Teddy safely.
-  tip: Pull the ball back and let go. The green button only works on a bounced ball,
-    so use the purple pad!
+  title: Free the Baby Bear
+  objective: Hit the red target to lower the baby bear's basket.
+  tip: Pull the ball back and let go. The target only works on a bounced ball, so
+    use the purple pad!
   reward: 0
   rewardTitle: First Bounce
-  character: 0
-  mechanism: 0
+  animals: 00000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 540
@@ -60,7 +59,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1200
+  escape: 1
+  cableToX: 1218
   hintStage1:
     valid: 1
     angleDeg: 10

@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level2
   m_EditorClassIdentifier: 
-  title: Lower the Puppy's Bridge
-  objective: Reach the button that lowers the puppy's bridge.
+  title: Free the Baby Deer
+  objective: Reach the target that opens the deer's cage.
   tip: Only one pad, and it is high up. Try a different pull strength and direction.
   reward: 0
   rewardTitle: Double Bounce
-  character: 1
-  mechanism: 1
+  animals: 01000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 560
@@ -59,7 +58,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 0
+  cableToX: 1185
   hintStage1:
     valid: 1
     angleDeg: 14.5

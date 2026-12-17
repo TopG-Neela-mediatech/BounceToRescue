@@ -30,3 +30,30 @@ Sound: nothing is assigned. See `AudioXL/Bounce To The Rescue - Audio Script.md`
 - **Confetti:** AssetKits Particle Image `ConfettiFullscreen` prefab (`Confetti.png`); no custom confetti art needed.
 - **No floor:** the ball falls off the bottom of the screen on a miss, so no ground-bounce art or SFX is needed.
 - **Lives:** 3 per level on levels 1-4, 5 from level 5.
+
+## Round 3: final game art (BounceGameAssets)
+All course art now comes from `Assets/ImportedAssets/BounceGameAssets/` only. The scene builder writes copies cropped to the visible pixels into `0GameAssets/BounceToRescue/Trimmed/`, re-cropped when a source PNG changes.
+- BG.png: arena + story background
+- Ball.png: ball, trail, tutorial ghost
+- Slingshot.png + Tower Bottom/Tower top: launcher tower; cage tower; lift-pad pole
+- Bounce pad.png: purple pads. Bounce pad 2.png: orange/blue pads (trampoline)
+- Steel Beam.png (sliced, ends kept): slanted panels, long blocks, moving barriers, cage bars
+- Wooden box.png (sliced, frame kept): chunky blocks
+- Target red / Target green: targets before / after the hit (locked = red at half alpha)
+- bear baby, Deer, Otter baby, Goat baby, Fox baby: the animals stuck in the cage (one per level, bear + deer on the last level)
+- Story pictures: `0GameAssets/BounceToRescue/Story/`, built from the same art by `Docs/Tools/make_story_art.py`
+
+## Round 4: basket crane + per-surface bounciness
+
+Two ways an animal is stuck (`LevelData.escape`):
+
+| Escape | Levels | Art | What happens on the win |
+|---|---|---|---|
+| Cage | 2, 4, 5, 7, 9, 10 | Steel Beam, Tower Bottom, Tower top | the cage lid lifts away, the animal hops |
+| Basket | 1, 3, 6, 8 | Pole (crane), Rope (tiled), Basket, Lever | the lever is thrown, the basket is lowered to the grass, the animal hops out |
+
+The basket layout follows `BounceGameAssets/Reff.png`. The level 6 target moved left (935, 470) so it clears the basket.
+
+Bounciness lives in `SurfaceBounce` (Assets/Scripts/Gameplay/BounceSim.cs): purple pad 0.86, red trampoline 1.0 (all orange/blue pads, incl. the moving and rising ones), target 0.6. After changing them run **Tools > Bounce To Rescue > Solve Hint Shots**, then **Build Scene**.
+
+New SFX: `LeverPull` (`sfx_lever_pull.wav`). Not used: `Wooden X-Braced Scaffolding Tower.png`.

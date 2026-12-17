@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level5
   m_EditorClassIdentifier: 
-  title: Open the Final Rescue Gate
-  objective: Hit target 1 to restore the route, then target 2 to open the gate.
+  title: Free the Baby Fox
+  objective: Hit target 1 to raise the pad, then target 2 to open the cage.
   tip: Hit target 1 first. The second pad will rise, then a new ball loads.
   reward: 1
   rewardTitle: Bounce Rescue Hero
-  character: 7
-  mechanism: 4
+  animals: 04000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 420
@@ -45,7 +44,7 @@ MonoBehaviour:
     w: 180
     h: 20
     angle: 0
-    bounce: 0.86
+    bounce: 1
     color: 1
     move:
       enabled: 0
@@ -105,7 +104,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t2
-  cableToX: 1130
+  escape: 0
+  cableToX: 1185
   hintStage1:
     valid: 1
     angleDeg: 10
@@ -113,7 +113,7 @@ MonoBehaviour:
     phase: 0
   hintStage2:
     valid: 1
-    angleDeg: 79
+    angleDeg: 19
     power: 0.86
-    phase: 0
+    phase: 2
   requirePanelHit: 0

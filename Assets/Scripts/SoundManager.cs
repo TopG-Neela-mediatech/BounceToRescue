@@ -21,7 +21,7 @@ namespace tmkoc.bouncetorescue
         public enum SfxType
         {
             None, Click, Pull, Launch, PadBounce, BlockThud, PanelClang, TargetClick, Miss, Reload,
-            LiftMotor, MechanismMotor, Whistle, Cheer, Confetti
+            LiftMotor, MechanismMotor, Whistle, Cheer, Confetti, LeverPull
         }
 
         [System.Serializable]

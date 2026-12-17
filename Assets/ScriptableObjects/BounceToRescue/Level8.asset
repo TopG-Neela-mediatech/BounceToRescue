@@ -12,13 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c0eeafde839a7143a1e7cd745e122bd, type: 3}
   m_Name: Level8
   m_EditorClassIdentifier: 
-  title: Bounce Back to the Button
-  objective: Hit the panel up high first, then the button.
-  tip: The button only works after the ball has hit the slanted panel at the top.
+  title: Bounce Back to the Target
+  objective: Hit the steel beam up high first, then the target.
+  tip: The target only works after the ball has hit the slanted beam at the top.
   reward: 0
   rewardTitle: Bank Shot
-  character: 0
-  mechanism: 5
+  animals: 03000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 470
@@ -78,7 +77,8 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   finalTarget: t
-  cableToX: 1130
+  escape: 1
+  cableToX: 1218
   hintStage1:
     valid: 1
     angleDeg: 70

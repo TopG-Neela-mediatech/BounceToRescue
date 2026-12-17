@@ -5,9 +5,13 @@ using UnityEngine.UI;
 namespace tmkoc.bouncetorescue
 {
     /// <summary>
-    /// The rescue machine on the right of the course (lift, bridge, canal gate, basket, crossing gate, main gate), drawn from
-    /// placeholder shapes + character sprites and driven by one number: u = 0 (waiting) .. 1 (rescued). Ported from the GDD
-    /// prototype's drawMech(); the course calls Apply every frame, so the animation is always in step with the simulation clock.
+    /// The rescue on the right of the course, all from the BounceGameAssets art. Two ways the baby animal is stuck
+    /// (LevelData.escape):
+    ///  - Cage: a steel-beam cage on top of a tower (dirt pillar + grass cap); the cage lifts away.
+    ///  - Basket: the animal sits in a basket hanging from the blue crane (Pole) by a rope (the user's reference Reff.png);
+    ///    the lever at the crane's foot turns, the basket is lowered to the grass and the animal hops out.
+    /// Driven by one number, u = 0 (stuck: the animal wriggles) .. 1 (rescued: it hops for joy). The mission controller
+    /// calls Apply every frame, so the animation is always in step with the simulation clock.
     /// </summary>
     public class MechanismView : MonoBehaviour
     {
@@ -15,202 +19,216 @@ namespace tmkoc.bouncetorescue
 
         private Action<float, float> apply;       // (u, time)
         private RectTransform root;
-        private Action<SoundManager.SfxType> sfx;
-        private bool whistled;
 
         private static float Seg(float p, float a, float b) => BounceSim.Ease((p - a) / (b - a));
         private const float G = BounceSim.GroundY;
 
+        // Cage on the tower: the cap's top is at FloorY, the cage stands on it.
+        private const float FloorY = 470f, CageH = 120f;
+
+        private Action<SoundManager.SfxType> sound;
+
         public void Build(LevelData level, Action<SoundManager.SfxType> sound)
         {
-            sfx = sound;
-            whistled = false;
             root = course.MechanismLayer;
-            apply = null;
-            switch (level.mechanism)
-            {
-                case MechanismKind.Lift: BuildLift(level); break;
-                case MechanismKind.Bridge: BuildBridge(level); break;
-                case MechanismKind.Canal: BuildCanal(level); break;
-                case MechanismKind.Basket: BuildBasket(level); break;
-                case MechanismKind.Gate: BuildGate(level); break;
-                case MechanismKind.Train: BuildTrain(level); break;
-                case MechanismKind.MainGate: BuildMainGate(level); break;
-            }
+            this.sound = sound;
+            AnimalKind[] who = level.animals != null && level.animals.Length > 0 ? level.animals : new[] { AnimalKind.Bear };
+            if (level.escape == EscapeKind.Basket) BuildBasket(level.cableToX > 0f ? level.cableToX : DefaultLeverX, who);
+            else BuildCage(level.cableToX > 0f ? level.cableToX : 1185f, who);
             Apply(0f, 0f);
         }
 
         public void Apply(float u, float time) => apply?.Invoke(Mathf.Min(1f, u), time);
 
-        private Image Box(string name, float x, float y, float w, float h, float r, Color c) => course.Box(root, name, x, y, w, h, r, c);
-
-        private void BuildLift(LevelData l)
+        private void BuildCage(float x0, AnimalKind[] who)
         {
-            float x0 = l.cableToX > 0f ? l.cableToX : 1130f;
-            Box("Cushion", x0 - 90, G - 30, 170, 40, 18, CourseView.PinkDark);
-            Box("CushionTop", x0 - 90, G - 44, 170, 32, 16, CourseView.Pink);
-            Box("PoleL", x0 - 70, 170, 14, G - 170, 5, CourseView.Gray2);
-            Box("PoleR", x0 + 56, 170, 14, G - 170, 5, CourseView.Gray2);
-            Box("Top", x0 - 80, 160, 160, 20, 8, CourseView.Gray);
-            Image cl = course.Line(root, "CableL", Vector2.zero, Vector2.one, 4, CourseView.Gray2);
-            Image cr = course.Line(root, "CableR", Vector2.zero, Vector2.one, 4, CourseView.Gray2);
-            Image plat2 = Box("PlatformShadow", 0, 0, 120, 20, 8, CourseView.Blue2);
-            Image plat = Box("Platform", 0, 0, 120, 18, 8, CourseView.Blue);
-            Image ch = course.Character(root, "Teddy", CharacterKind.Bear, 0, 0, 26);
-            apply = (u, t) =>
-            {
-                float ty = 230f + Seg(u, 0f, 0.7f) * 330f, step = Seg(u, 0.7f, 1f);
-                CourseView.SetLine(cl, new Vector2(x0 - 40, 172), new Vector2(x0 - 40, ty), 4);
-                CourseView.SetLine(cr, new Vector2(x0 + 40, 172), new Vector2(x0 + 40, ty), 4);
-                CourseView.SetBox(plat2, x0 - 60, ty, 120, 20);
-                CourseView.SetBox(plat, x0 - 60, ty - 3, 120, 18);
-                CourseView.SetCharacter(ch, x0 - 10 + step * 70f, ty - 36f, 26, t, u >= 1f);
-            };
-        }
+            int n = who.Length;
+            float cageW = n == 1 ? 124f : 92f * n, face = n == 1 ? 96f : 80f;
 
-        private void BuildBridge(LevelData l)
-        {
-            const float x0 = 1060f;
-            Box("CliffL", x0 - 40, 520, 110, G - 520 + 10, 6, CourseView.Dirt);
-            Box("GrassL", x0 - 40, 514, 110, 14, 6, CourseView.Grass);
-            Box("CliffR", 1210, 520, 100, G - 520 + 10, 6, CourseView.Dirt);
-            Box("GrassR", 1210, 514, 100, 14, 6, CourseView.Grass);
-            Image plank = Box("Bridge", 0, 0, 140, 18, 6, CourseView.Wood);
-            plank.rectTransform.pivot = new Vector2(0f, 0.5f);
-            Image ch = course.Character(root, "Friend", l.character, 0, 0, 24);
-            if (l.character == CharacterKind.Puppy) course.Disc(root, "Ball", 1260, 500, 10, CourseView.Red);
-            else
+            // Tower: dirt pillar under a grass cap, standing on the field.
+            float capW = cageW + 26f, capH = capW * CourseView.Aspect(course.TowerTop), bodyTop = FloorY + capH * 0.5f;
+            course.Art(root, "Tower", course.TowerBody, x0, (bodyTop + G + 14f) * 0.5f, cageW - 6f, G + 14f - bodyTop, CourseView.Wood);
+            course.Art(root, "TowerTop", course.TowerTop, x0, FloorY + capH * 0.5f, capW, capH, CourseView.Grass);
+
+            // The animals, a little dimmed while they are stuck in the cage.
+            float floor = FloorY - 4f, faceY = floor - CageH * 0.5f;
+            var animals = new Image[n];
+            var baseX = new float[n];
+            for (int i = 0; i < n; i++)
             {
-                course.Box(root, "Pole", 1246, 480, 8, 36, 3, CourseView.Wood2);
-                course.Tri(root, "Flag", 1268, 492, 26, 0f, CourseView.Green);
+                baseX[i] = x0 + (i - (n - 1) * 0.5f) * (cageW / n);
+                animals[i] = course.Art(root, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
+                animals[i].preserveAspect = true;
             }
+
+            // Cage: the floor beam stays; the bars and the roof beam are one lid that lifts away.
+            course.Beam(root, "CageFloor", x0, floor, cageW + 10f, 14f, false);
+            RectTransform lid = course.NewRect(root, "CageLid");
+            lid.anchorMin = Vector2.zero; lid.anchorMax = Vector2.one; lid.offsetMin = lid.offsetMax = Vector2.zero;
+            var lidAlpha = lid.gameObject.AddComponent<CanvasGroup>();
+            lidAlpha.blocksRaycasts = false; lidAlpha.interactable = false;
+            int bars = n == 1 ? 4 : 2 + n * 2;
+            for (int i = 0; i < bars; i++)
+            {
+                float bx = x0 - cageW * 0.5f + 7f + i * (cageW - 14f) / (bars - 1);
+                course.Beam(lid, "Bar", bx, floor - CageH * 0.5f, CageH, 12f, true);
+            }
+            course.Beam(lid, "CageRoof", x0, floor - CageH, cageW + 16f, 16f, false);
+
             apply = (u, t) =>
             {
-                float ang = -1.25f * (1f - Seg(u, 0f, 0.7f));
-                plank.rectTransform.anchoredPosition = new Vector2(x0 + 70f, -(520f + 3f));
-                plank.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -ang * Mathf.Rad2Deg);
-                float run = Seg(u, 0.7f, 1f);
-                CourseView.SetCharacter(ch, x0 + 4f + run * 190f, 484f, 24, t, run >= 1f);
+                float open = Seg(u, 0f, 0.5f), hop = Seg(u, 0.45f, 0.85f);
+                lid.anchoredPosition = new Vector2(0f, open * 260f);
+                lidAlpha.alpha = 1f - Seg(u, 0.25f, 0.5f);
+                for (int i = 0; i < n; i++)
+                {
+                    float ph = t + i * 0.9f, y = faceY, rot = 0f, scale = 1f, shade;
+                    if (u <= 0f)
+                    {
+                        // stuck: every couple of seconds a worried wriggle against the bars, otherwise a small sad sway
+                        float k = Mathf.Repeat(ph, 2.4f);
+                        rot = k < 0.7f ? Mathf.Sin(k * 40f) * 8f * (1f - k / 0.7f) : Mathf.Sin(ph * 1.6f) * 2f;
+                        y += Mathf.Sin(ph * 2.2f) * 2f;
+                        shade = 0.8f;
+                    }
+                    else if (u < 1f)
+                    {
+                        y -= Mathf.Sin(hop * Mathf.PI) * 80f;                 // hops up out of the open cage
+                        rot = Mathf.Sin(hop * Mathf.PI) * (i % 2 == 0 ? -12f : 12f);
+                        shade = Mathf.Lerp(0.8f, 1f, open);
+                    }
+                    else
+                    {
+                        y -= Mathf.Abs(Mathf.Sin(ph * 6f)) * 16f;             // free: happy bouncing
+                        scale = 1f + Mathf.Abs(Mathf.Sin(ph * 6f)) * 0.06f;
+                        shade = 1f;
+                    }
+                    RectTransform rt = animals[i].rectTransform;
+                    rt.anchoredPosition = new Vector2(baseX[i], -y);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, rot);
+                    rt.localScale = new Vector3(scale, scale, 1f);
+                    animals[i].color = new Color(shade, shade, shade, 1f);
+                }
             };
         }
 
-        private void BuildCanal(LevelData l)
+        #region Basket crane
+        /// <summary>Default course x of the crane's lever (the target cables end at its foot).</summary>
+        public const float DefaultLeverX = 1218f;
+        // Crane size, and points measured on Pole.png (751 x 1133), as fractions of its width / height.
+        private const float PoleH = 400f;
+        private static readonly Vector2 LeftPulley = new Vector2(82f / 751f, 112f / 1133f), RightPulley = new Vector2(0.75f, 125f / 1133f),
+            LeverFoot = new Vector2(0.786f, 0.893f);
+        private const float RopeW = 7f, BasketW = 100f, LeverH = 58f, LeverTilt = -58f;
+
+        /// <summary>A rope (the tiled Rope sprite) from a to b, game units.</summary>
+        private void SetRope(Image img, Vector2 a, Vector2 b)
         {
-            const float x0 = 1060f;
-            Box("Water", x0 - 20, G - 80, 270, 100, 0, CourseView.Blue);
-            Box("Surface", x0 - 20, G - 80, 270, 10, 0, CourseView.Hex("6fb5ff"));
-            Box("Post", x0 - 30, G - 120, 24, 150, 6, CourseView.Gray);
-            Image door2 = Box("GateShadow", 0, 0, 26, 170, 6, CourseView.Red2);
-            Image door = Box("Gate", 0, 0, 26, 168, 6, CourseView.Red);
-            Image boat = Box("Boat", 0, 0, 90, 28, 10, CourseView.Red2);
-            Image ch = course.Character(root, "Duck", CharacterKind.Duck, 0, 0, 20);
-            apply = (u, t) =>
-            {
-                float open = Seg(u, 0f, 0.6f), run = Seg(u, 0.55f, 1f), bx = x0 + 20f + run * 190f;
-                CourseView.SetBox(door2, x0 + 70, G - 200 - open * 140 + 50, 26, 170);
-                CourseView.SetBox(door, x0 + 70, G - 200 - open * 140 + 46, 26, 168);
-                CourseView.SetBox(boat, bx - 45, G - 84, 90, 28);
-                CourseView.SetCharacter(ch, bx, G - 108, 20, t, run >= 1f);
-            };
+            Vector2 d = b - a;
+            RectTransform rt = img.rectTransform;
+            rt.anchoredPosition = new Vector2((a.x + b.x) * 0.5f, -(a.y + b.y) * 0.5f);
+            rt.sizeDelta = new Vector2(RopeW, d.magnitude);
+            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg - 90f);
         }
 
-        private void BuildBasket(LevelData l)
+        private Image NewRope(string name)
         {
-            const float x0 = 1150f;
-            Box("Top", x0 - 80, 104, 160, 18, 8, CourseView.Gray);
-            Box("Cushion", x0 - 130, G - 34, 260, 40, 18, CourseView.PinkDark);
-            Box("CushionTop", x0 - 130, G - 48, 260, 30, 15, CourseView.Pink);
-            Image ropeL = course.Line(root, "RopeL", Vector2.zero, Vector2.one, 5, CourseView.Gray2);
-            Image ropeR = course.Line(root, "RopeR", Vector2.zero, Vector2.one, 5, CourseView.Gray2);
-            Image ch = course.Character(root, "Friend", l.character, 0, 0, 24);
-            Image b2 = Box("BasketShadow", 0, 0, 104, 48, 12, CourseView.Wood2);
-            Image b1 = Box("Basket", 0, 0, 104, 44, 12, CourseView.Wood);
-            apply = (u, t) =>
-            {
-                float by = 230f + Seg(u, 0f, 0.8f) * (G - 30 - 230 - 60), hop = Seg(u, 0.8f, 1f);
-                CourseView.SetLine(ropeL, new Vector2(x0 - 34, 120), new Vector2(x0 - 34, by), 5);
-                CourseView.SetLine(ropeR, new Vector2(x0 + 34, 120), new Vector2(x0 + 34, by), 5);
-                float cx = x0 + hop * 70f;
-                float cy = by - 30f - Mathf.Abs(Mathf.Sin(hop * Mathf.PI * 2f)) * 30f * (hop > 0f && hop < 1f ? 1f : 0f) + hop * 30f;
-                CourseView.SetCharacter(ch, cx, cy, 24, t, hop >= 1f);
-                CourseView.SetBox(b2, x0 - 52, by - 4, 104, 48);
-                CourseView.SetBox(b1, x0 - 52, by - 8, 104, 44);
-            };
+            Image img = course.Art(root, name, course.Rope, 0f, 0f, RopeW, 10f, CourseView.Hex("e8c27a"));
+            if (course.Rope != null) { img.type = Image.Type.Tiled; img.pixelsPerUnitMultiplier = course.Rope.rect.width / RopeW; }
+            return img;
         }
 
-        private void BuildGate(LevelData l)
+        private void BuildBasket(float leverX, AnimalKind[] who)
         {
-            const float x0 = 1110f;
-            Box("PostL", x0 - 14, 360, 28, G - 360 + 8, 6, CourseView.Gray2);
-            Box("PostR", 1250, 360, 24, G - 360 + 8, 6, CourseView.Gray2);
-            Image gate2 = Box("GateShadow", 0, 0, 100, G - 380, 6, CourseView.Red2);
-            Image gate = Box("Gate", 0, 0, 100, G - 380, 6, CourseView.Red);
-            Image[] bars = new Image[4];
-            for (int i = 0; i < bars.Length; i++) bars[i] = Box("Bar", 0, 0, 80, 10, 4, CourseView.Hex("ff9a94"));
-            Image ch = course.Character(root, "Explorer", CharacterKind.Explorer, 0, 0, 24);
-            Image pup = course.Character(root, "Puppy", CharacterKind.Puppy, 0, 0, 14);
-            Image duck = course.Character(root, "Duck", CharacterKind.Duck, 0, 0, 12);
-            apply = (u, t) =>
-            {
-                float open = Seg(u, 0f, 0.55f), run = Seg(u, 0.55f, 1f), gw = 100f * (1f - open * 0.9f);
-                CourseView.SetBox(gate2, x0 + 20, 380, gw, G - 380);
-                CourseView.SetBox(gate, x0 + 20, 376, gw, G - 380);
-                for (int i = 0; i < bars.Length; i++) CourseView.SetBox(bars[i], x0 + 30, 400 + i * 60, Mathf.Max(0f, 80f * (1f - open * 0.9f)), 10);
-                CourseView.SetCharacter(ch, x0 + 80f + run * 130f, G - 60f, 24, t, run >= 1f);
-                pup.gameObject.SetActive(run > 0.5f); duck.gameObject.SetActive(run > 0.5f);
-                CourseView.SetCharacter(pup, 1215, G - 30, 14, t + 1f, true);
-                CourseView.SetCharacter(duck, 1250, G - 26, 12, t + 2f, true);
-            };
-        }
+            int n = who.Length;
+            float poleW = PoleH / CourseView.Aspect(course.Pole), top = G + 12f - PoleH, left = leverX - LeverFoot.x * poleW;
+            Vector2 At(Vector2 f) => new Vector2(left + f.x * poleW, top + f.y * PoleH);
+            Vector2 pulleyL = At(LeftPulley), pulleyR = At(RightPulley), foot = At(LeverFoot);
 
-        private void BuildTrain(LevelData l)
-        {
-            const float x0 = 1100f;
-            Box("Rail", 1040, G - 8, 240, 10, 3, CourseView.Gray2);
-            for (int i = 0; i < 9; i++) Box("Tie", 1050 + i * 28, G - 2, 16, 8, 2, CourseView.Wood2);
-            Box("Post", x0 + 60, G - 190, 18, 190, 5, CourseView.Gray2);
-            Image arm = Box("Arm", 0, 0, 110, 16, 6, CourseView.Red2);
-            arm.rectTransform.pivot = new Vector2(1f, 0.5f);
-            Image body2 = Box("TrainShadow", 0, 0, 120, 54, 12, CourseView.Blue2);
-            Image body = Box("Train", 0, 0, 120, 50, 12, CourseView.Blue);
-            Image cab = Box("Cab", 0, 0, 36, 34, 8, CourseView.Red);
-            Image[] wheels = { course.Disc(root, "Wheel", 0, 0, 13, CourseView.Gray2), course.Disc(root, "Wheel", 0, 0, 13, CourseView.Gray2), course.Disc(root, "Wheel", 0, 0, 13, CourseView.Gray2) };
-            Image ch = course.Character(root, "Teddy", CharacterKind.Bear, 0, 0, 14);
-            apply = (u, t) =>
-            {
-                float lift = 1f - Seg(u, 0f, 0.5f);   // 1 = gate arm across the track, 0 = raised
-                arm.rectTransform.anchoredPosition = new Vector2(x0 + 69f, -(G - 150f));
-                arm.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -(1f - lift) * 88f);
-                float tx = 1020f + Seg(u, 0.45f, 1f) * 260f;
-                CourseView.SetBox(body2, tx, G - 70, 120, 54);
-                CourseView.SetBox(body, tx, G - 74, 120, 50);
-                CourseView.SetBox(cab, tx + 84, G - 100, 36, 34);
-                CourseView.SetDisc(wheels[0], tx + 20, G - 14, 13); CourseView.SetDisc(wheels[1], tx + 60, G - 14, 13); CourseView.SetDisc(wheels[2], tx + 98, G - 14, 13);
-                CourseView.SetCharacter(ch, tx + 30f, G - 84f, 14, t, u >= 1f);
-                if (u > 0.5f && !whistled) { whistled = true; sfx?.Invoke(SoundManager.SfxType.Whistle); }
-            };
-        }
+            // ropes first (the crane's pulleys cover their ends): over the arm, down to the basket, down to the lever
+            Image ropeTop = NewRope("RopeOverArm"), ropeBasket = NewRope("RopeToBasket"), ropeLever = NewRope("RopeToLever");
+            SetRope(ropeTop, pulleyL + new Vector2(0f, -PoleH * 0.04f), pulleyR + new Vector2(0f, -PoleH * 0.045f));
+            course.Art(root, "Crane", course.Pole, left + poleW * 0.5f, top + PoleH * 0.5f, poleW, PoleH, CourseView.Blue);
 
-        private void BuildMainGate(LevelData l)
-        {
-            const float x0 = 1100f;
-            Box("PostL", x0 - 30, 200, 40, G - 200 + 8, 8, CourseView.Gray2);
-            Box("PostR", 1250, 200, 40, G - 200 + 8, 8, CourseView.Gray2);
-            Box("Top", x0 - 30, 180, 260, 30, 12, CourseView.Gray);
-            Image l2 = Box("LeftShadow", 0, 0, 80, G - 215, 6, CourseView.Red2);
-            Image l1 = Box("Left", 0, 0, 80, G - 215, 6, CourseView.Red);
-            Image r2 = Box("RightShadow", 0, 0, 80, G - 215, 6, CourseView.Red2);
-            Image r1 = Box("Right", 0, 0, 80, G - 215, 6, CourseView.Red);
-            Image bear = course.Character(root, "Teddy", CharacterKind.Bear, 0, 0, 22);
-            Image pup = course.Character(root, "Puppy", CharacterKind.Puppy, 0, 0, 20);
+            // lever: turns about its bottom knob, which sits in the yellow socket at the crane's foot
+            Image leverImg = course.Art(root, "Lever", course.Lever, foot.x, foot.y, LeverH / CourseView.Aspect(course.Lever), LeverH, CourseView.Red);
+            RectTransform leverRt = leverImg.rectTransform;
+            leverRt.pivot = new Vector2(0.5f, 0.12f);
+            leverRt.anchoredPosition = new Vector2(foot.x, -foot.y);
+
+            // basket rig: a point at the rope's knot; the basket and the animal hang from it (so they sway together)
+            float basketH = BasketW * CourseView.Aspect(course.Basket), hangY = pulleyL.y + PoleH * 0.11f, downY = G - 4f - basketH;
+            RectTransform rig = course.NewRect(root, "BasketRig");
+            rig.anchorMin = rig.anchorMax = new Vector2(0f, 1f);
+            rig.pivot = new Vector2(0.5f, 0.5f);
+            rig.sizeDelta = Vector2.zero;
+            float face = n == 1 ? 92f : 70f;
+            var animals = new Image[n];
+            var baseX = new float[n];
+            float faceY = basketH * 0.36f;                          // the lower part of the face is hidden behind the wicker
+            for (int i = 0; i < n; i++)
+            {
+                baseX[i] = (i - (n - 1) * 0.5f) * face * 0.62f;
+                animals[i] = course.Art(rig, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
+                animals[i].preserveAspect = true;
+            }
+            course.Art(rig, "Basket", course.Basket, 0f, basketH * 0.5f, BasketW, basketH, CourseView.Wood);
+            // free animals hop out onto the grass to the left of the lowered basket
+            float freeY = G - face * 0.5f - 2f;
+            var freeX = new float[n];
+            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - 92f - i * 76f;
+
+            bool leverSounded = false;
             apply = (u, t) =>
             {
-                float open = Seg(u, 0f, 0.6f), hw = 80f * (1f - open * 0.92f), run = Seg(u, 0.55f, 1f);
-                CourseView.SetBox(l2, x0 + 10, 215, hw, G - 215); CourseView.SetBox(l1, x0 + 10, 210, hw, G - 215);
-                CourseView.SetBox(r2, 1250 - hw, 215, hw, G - 215); CourseView.SetBox(r1, 1250 - hw, 210, hw, G - 215);
-                CourseView.SetCharacter(bear, 1150f - run * 70f, G - 40f - (run >= 1f ? Mathf.Abs(Mathf.Sin(t * 7f)) * 14f : 0f), 22, t, run >= 1f);
-                CourseView.SetCharacter(pup, 1210f - run * 60f, G - 34f - (run >= 1f ? Mathf.Abs(Mathf.Sin(t * 7f + 1f)) * 14f : 0f), 20, t + 1f, run >= 1f);
+                float pull = Seg(u, 0f, 0.18f), lower = Seg(u, 0.14f, 0.6f), hop = Seg(u, 0.6f, 0.9f);
+                if (u > 0f && !leverSounded) { leverSounded = true; sound?.Invoke(SoundManager.SfxType.LeverPull); }
+                if (u <= 0f) leverSounded = false;
+
+                // lever: a little nervous jiggle while waiting, then it is thrown over
+                leverRt.localRotation = Quaternion.Euler(0f, 0f, u <= 0f ? Mathf.Sin(t * 3f) * 3f : LeverTilt * pull);
+                Vector2 leverTop = foot + (Vector2)(Quaternion.Euler(0f, 0f, -leverRt.localEulerAngles.z) * new Vector2(0f, -LeverH * 0.70f));
+                SetRope(ropeLever, pulleyR, leverTop);
+
+                // basket: sways while stuck, is lowered (with a small swing that settles), lands on the grass
+                float knotY = Mathf.Lerp(hangY, downY, lower);
+                float sway = u <= 0f ? Mathf.Sin(t * 1.7f) * 4f : Mathf.Sin(lower * Mathf.PI * 3f) * 6f * (1f - lower);
+                rig.anchoredPosition = new Vector2(pulleyL.x, -knotY);
+                rig.localRotation = Quaternion.Euler(0f, 0f, sway);
+                SetRope(ropeBasket, pulleyL, new Vector2(pulleyL.x, knotY + 2f));
+
+                for (int i = 0; i < n; i++)
+                {
+                    float ph = t + i * 0.9f, rot = 0f, scale = 1f, shade;
+                    RectTransform rt = animals[i].rectTransform;
+                    if (u < 0.6f)
+                    {
+                        // stuck in the basket: every couple of seconds a worried wriggle, otherwise peeking over the rim
+                        float k = Mathf.Repeat(ph, 2.4f), y = faceY + Mathf.Sin(ph * 2.2f) * 2f;
+                        rot = k < 0.7f ? Mathf.Sin(k * 40f) * 8f * (1f - k / 0.7f) : Mathf.Sin(ph * 1.6f) * 2f;
+                        shade = Mathf.Lerp(0.85f, 1f, lower);
+                        if (rt.parent != rig) rt.SetParent(rig, false);
+                        rt.SetSiblingIndex(i);
+                        rt.anchoredPosition = new Vector2(baseX[i], -y);
+                    }
+                    else
+                    {
+                        // hops out of the basket in an arc and lands on the grass, then bounces happily
+                        if (rt.parent != root) rt.SetParent(root, false);
+                        Vector2 from = new Vector2(pulleyL.x + baseX[i], downY + faceY), to = new Vector2(freeX[i], freeY);
+                        Vector2 p = Vector2.Lerp(from, to, hop);
+                        p.y -= Mathf.Sin(hop * Mathf.PI) * 110f;
+                        if (u >= 1f) { p.y -= Mathf.Abs(Mathf.Sin(ph * 6f)) * 16f; scale = 1f + Mathf.Abs(Mathf.Sin(ph * 6f)) * 0.06f; }
+                        else rot = Mathf.Sin(hop * Mathf.PI) * 14f;
+                        shade = 1f;
+                        rt.anchoredPosition = new Vector2(p.x, -p.y);
+                    }
+                    rt.localRotation = Quaternion.Euler(0f, 0f, rot);
+                    rt.localScale = new Vector3(scale, scale, 1f);
+                    animals[i].color = new Color(shade, shade, shade, 1f);
+                }
             };
         }
+        #endregion
     }
 }
