@@ -12,7 +12,7 @@ namespace tmkoc.bouncetorescue
     {
         [SerializeField] private Sprite[] sprites;
         [SerializeField] private int count = 5;
-        [SerializeField] private Vector2 heightRange = new Vector2(70f, 120f);      // canvas units
+        [SerializeField] private Vector2 heightRange = new Vector2(38f, 64f);      // canvas units
         [SerializeField] private Vector2 speedRange = new Vector2(10f, 26f);          // canvas units / second
         [SerializeField, Range(0f, 1f)] private float skyBand = 0.36f;                 // clouds live in the top part of the screen
         [SerializeField] private Color tint = Color.white;

@@ -23,7 +23,7 @@ MonoBehaviour:
   pads:
   - x: 540
     y: 520
-    w: 210
+    w: 231
     h: 20
     angle: 0
     bounce: 0.86
@@ -47,7 +47,7 @@ MonoBehaviour:
   - id: t
     x: 880
     y: 400
-    r: 44
+    r: 52.800003
     number: 0
     needs: 
     move:

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BounceToRescueOutro
   m_EditorClassIdentifier: 
   slides:
-  - backgroundSprite: {fileID: 21300000, guid: df1cdb696332a224da6ef7258deea078, type: 3}
+  - backgroundSprite: {fileID: 21300000, guid: 70b0172e1ec970d458ced4b2e8fda2de, type: 3}
     foregroundSprite: {fileID: -1266373445036665370, guid: 8df167fec1308f340ae050020f5ebfcd, type: 3}
     captionText: Hooray! All the baby animals are free! You are a Bounce Rescue Hero!
     displayDuration: 4

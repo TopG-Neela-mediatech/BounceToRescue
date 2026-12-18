@@ -22,7 +22,7 @@ MonoBehaviour:
   pads:
   - x: 440
     y: 540
-    w: 150
+    w: 165
     h: 20
     angle: 0
     bounce: 0.86
@@ -70,9 +70,9 @@ MonoBehaviour:
   barriers: []
   targets:
   - id: t
-    x: 935
-    y: 470
-    r: 48
+    x: 892
+    y: 480
+    r: 57.600002
     number: 0
     needs: 
     move:

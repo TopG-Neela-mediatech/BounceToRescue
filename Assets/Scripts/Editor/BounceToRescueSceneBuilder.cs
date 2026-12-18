@@ -39,6 +39,20 @@ namespace tmkoc.bouncetorescue.EditorTools
             { PanelFrame, new Vector4(70, 70, 70, 70) },
         };
 
+        // The one game background for every level (and the story). A rebuild never overwrites a picture the user put on
+        // PlayArea/ArenaBackground by hand; only the old first-round BG.png is replaced by the default.
+        private const string DefaultBg = "Assets/ImportedAssets/BounceGameAssets/BG 1.png", OldBg = "Assets/ImportedAssets/BounceGameAssets/BG.png";
+        private static Sprite gameBg;
+
+        private static Sprite KeptBackground()
+        {
+            GameObject root = FindRoot("MainCanvas");
+            Transform t = root != null ? FindDeep(root.transform, "ArenaBackground") : null;
+            Sprite s = t != null && t.TryGetComponent(out Image img) ? img.sprite : null;
+            if (s == null || AssetDatabase.GetAssetPath(s) == OldBg) s = SpriteAt(DefaultBg);
+            return s;
+        }
+
         [MenuItem("Tools/Bounce To Rescue/Build Scene")]
         public static void Build()
         {
@@ -46,6 +60,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             if (AssetDatabase.LoadAssetAtPath<Sprite>(Placeholder + "ui_rounded.png") == null) PlaceholderArtGenerator.Generate();
             foreach (var kv in SliceBorders) SetBorder(kv.Key, kv.Value);
             font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+            gameBg = KeptBackground();
             LevelData[] levels = BuildLevels();
             StoryData story = BuildStory();
             StoryData outro = BuildOutro();
@@ -162,6 +177,33 @@ namespace tmkoc.bouncetorescue.EditorTools
         private const string ArtSrc = "Assets/ImportedAssets/BounceGameAssets/";
         private const string ArtOut = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Trimmed/";
 
+        private const string GroundDir = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Ground/";
+
+        /// <summary>A generated ground sprite (full-rect mesh, repeat wrap, so UI images can tile it).</summary>
+        private static Sprite GroundArt(string file)
+        {
+            string path = GroundDir + file + ".png";
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) { Debug.LogError("Missing ground art " + path + " (run Docs/Tools/make_ground_art.py)"); return null; }
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            if (importer.textureType != TextureImporterType.Sprite || importer.wrapMode != TextureWrapMode.Repeat || importer.mipmapEnabled
+                || settings.spriteMeshType != SpriteMeshType.FullRect || !importer.alphaIsTransparency)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+            return S(path);
+        }
+
         /// <summary>The rope sprite, set to repeat so the UI Image can tile it along any length.</summary>
         private static Sprite RopeArt()
         {
@@ -250,11 +292,14 @@ namespace tmkoc.bouncetorescue.EditorTools
         #region Levels (numbers from the GDD prototype "Bounce to the Rescue.html", game units, y down)
         private static PadSpec Pad(float x, float y, float w, float h, float e, PadColor color, MoveSpec move = default, LiftSpec lift = default, float angle = 0f)
             // pads take their bounciness from SurfaceBounce (purple / red trampoline); a slanted panel keeps its own e
-            => new PadSpec { x = x, y = y, w = w, h = h, bounce = angle == 0f ? SurfaceBounce.ForPad(color) : e, color = color, move = move, lift = lift, angle = angle };
+            // bounce pads are drawn (and collide) PadScale wider than the GDD numbers; slanted panels keep their size
+            => new PadSpec { x = x, y = y, w = angle == 0f ? w * PadScale : w, h = h, bounce = angle == 0f ? SurfaceBounce.ForPad(color) : e, color = color, move = move, lift = lift, angle = angle };
+        // "assets a bit bigger": pads and targets grow from the GDD sizes (the hint shots are re-solved for them)
+        private const float PadScale = 1.1f, TargetScale = 1.2f;
         private static BlockSpec Blk(float x, float y, float w, float h, float e, MoveSpec move = default)
             => new BlockSpec { x = x, y = y, w = w, h = h, bounce = e, move = move };
         private static TargetSpec Tgt(string id, float x, float y, float r, int number = 0, string needs = null, MoveSpec move = default)
-            => new TargetSpec { id = id, x = x, y = y, r = r, number = number, needs = needs, move = move };
+            => new TargetSpec { id = id, x = x, y = y, r = r * TargetScale, number = number, needs = needs, move = move };
         private static MoveSpec Mv(MoveAxis axis, float a, float b, float travel, float dwell) => MoveSpec.Move(axis, a, b, travel, dwell);
         private static LiftSpec Lift(float y0, float y1) => new LiftSpec { enabled = true, y0 = y0, y1 = y1 };
 
@@ -264,15 +309,15 @@ namespace tmkoc.bouncetorescue.EditorTools
         {
             // HINTS-BEGIN
             { 1, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.46f, phase = 0.00f }, default) },
-            { 2, (new HintShot { valid = true, angleDeg = 14.5f, power = 0.58f, phase = 0.00f }, default) },
-            { 3, (new HintShot { valid = true, angleDeg = 71.5f, power = 0.74f, phase = 0.00f }, default) },
-            { 4, (new HintShot { valid = true, angleDeg = 44.5f, power = 0.54f, phase = 0.00f }, default) },
-            { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 19.0f, power = 0.86f, phase = 2.00f }) },
+            { 2, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.62f, phase = 0.00f }, default) },
+            { 3, (new HintShot { valid = true, angleDeg = 73.0f, power = 0.78f, phase = 0.00f }, default) },
+            { 4, (new HintShot { valid = true, angleDeg = 46.0f, power = 0.54f, phase = 0.00f }, default) },
+            { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 32.5f, power = 0.38f, phase = 6.40f }) },
             { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.42f, phase = 0.00f }, default) },
-            { 7, (new HintShot { valid = true, angleDeg = 13.0f, power = 0.42f, phase = 1.20f }, default) },
-            { 8, (new HintShot { valid = true, angleDeg = 70.0f, power = 0.70f, phase = 0.00f }, default) },
-            { 9, (new HintShot { valid = true, angleDeg = 31.0f, power = 0.54f, phase = 6.40f }, default) },
-            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 47.5f, power = 0.38f, phase = 6.00f }) },
+            { 7, (new HintShot { valid = true, angleDeg = 19.0f, power = 0.42f, phase = 1.20f }, default) },
+            { 8, (new HintShot { valid = true, angleDeg = 68.5f, power = 0.70f, phase = 0.00f }, default) },
+            { 9, (new HintShot { valid = true, angleDeg = 49.0f, power = 0.58f, phase = 4.40f }, default) },
+            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 17.5f, power = 0.34f, phase = 6.40f }) },
             // HINTS-END
         };
 
@@ -316,7 +361,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 "Perfect Timing", RewardKind.Sticker, new[] { AnimalKind.Goat }, 250f, EscapeKind.Cage);
             l.pads = new[] { Pad(520, 520, 170, 20, .86f, PadColor.Purple) };
             l.barriers = new[] { Blk(860, 430, 34, 230, .55f, Mv(MoveAxis.Y, 330, 520, 2.6f, .7f)) };
-            l.targets = new[] { Tgt("t", 1050, 470, 44) };
+            l.targets = new[] { Tgt("t", 1025, 470, 44) };   // clear of the cage cliff
 
             l = L(5, "Free the Baby Fox", "Hit target 1 to raise the pad, then target 2 to open the cage.", "Hit target 1 first. The second pad will rise, then a new ball loads.",
                 "Bounce Rescue Hero", RewardKind.Badge, new[] { AnimalKind.Fox }, 250f, EscapeKind.Cage);
@@ -329,7 +374,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 "Triple Bounce", RewardKind.Sticker, new[] { AnimalKind.Otter }, 250f, EscapeKind.Basket);
             l.pads = new[] { Pad(440, 540, 150, 20, .86f, PadColor.Purple) };
             l.blocks = new[] { Blk(720, 550, 60, 250, .5f), Blk(880, 240, 160, 40, .5f) };
-            l.targets = new[] { Tgt("t", 935, 470, 48) };   // left of the crane's basket
+            l.targets = new[] { Tgt("t", 892, 480, 48) };   // clear of the crane's basket
 
             l = L(7, "Catch the Moving Pad", "Intercept the moving pad and clear the tall beam.", "Only the moving pad bounces. Pick your moment, then clear the beam.",
                 "Moving Pad Pilot", RewardKind.Sticker, new[] { AnimalKind.Fox }, 250f, EscapeKind.Cage);
@@ -354,7 +399,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 "Master Bounce Rescuer", RewardKind.Badge, new[] { AnimalKind.Bear, AnimalKind.Deer }, 250f, EscapeKind.Cage, 1190f);
             l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
             l.barriers = new[] { Blk(960, 450, 34, 190, .55f, Mv(MoveAxis.Y, 350, 520, 2.6f, .7f)) };
-            l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1040, 470, 40, 2, "t1") };
+            l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1010, 470, 40, 2, "t1") };
             l.finalTarget = "t2";
 
             foreach (LevelData d in levels) EditorUtility.SetDirty(d);
@@ -387,7 +432,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             {
                 story.slides[i] = new StorySlide
                 {
-                    backgroundSprite = SpriteAt(ArtSrc + "BG.png"),
+                    backgroundSprite = gameBg,
                     foregroundSprite = SpriteAt(slides[i].fg),
                     captionText = slides[i].caption,
                     displayDuration = 4f,
@@ -432,14 +477,19 @@ namespace tmkoc.bouncetorescue.EditorTools
             RectTransform levelMain = Stretch(Node("LevelMain", canvas));
             r.playArea = Node("PlayArea", levelMain, Vector2.zero, new Vector2(1280, 720));
             // The user's BG (16:9) scaled to cover the extended picture area; the field below the fence holds the course ground.
-            Sprite bg = SpriteAt(ArtSrc + "BG.png");
-            Img("ArenaBackground", r.playArea, bg, Vector2.zero, new Vector2(PlaceholderArtGenerator.BgH * bg.rect.width / bg.rect.height, PlaceholderArtGenerator.BgH));
+            Sprite bg = gameBg;
+            // BackgroundCover sizes it at play time to just cover the screen (its own aspect, bottom on the screen's bottom).
+            Image arenaBg = Img("ArenaBackground", r.playArea, bg, Vector2.zero, new Vector2(1280f, 720f));
+            arenaBg.gameObject.AddComponent<BackgroundCover>();
             // Drifting clouds: the user's two soft white clouds (Clouds/cloud_a + cloud_b; aspect kept, some mirrored)
             // between the picture and the course; the layer is as wide as the picture.
             RectTransform clouds = Node("Clouds", r.playArea, Vector2.zero, new Vector2(PlaceholderArtGenerator.BgW, 720));
             var drift = clouds.gameObject.AddComponent<CloudDrift>();
             const string CloudDir = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Clouds/";
             BindArray(drift, "sprites", SpriteAt(CloudDir + "cloud_a.png"), SpriteAt(CloudDir + "cloud_b.png"));
+            var dso = new SerializedObject(drift);
+            dso.FindProperty("heightRange").vector2Value = new Vector2(38f, 64f);   // small clouds
+            dso.ApplyModifiedPropertiesWithoutUndo();
             r.course = Stretch(Node("Course", r.playArea));
             r.courseView = r.course.gameObject.AddComponent<CourseView>();
             r.mechanism = r.course.gameObject.AddComponent<MechanismView>();
@@ -665,8 +715,12 @@ namespace tmkoc.bouncetorescue.EditorTools
                 ("steelBeam", GameArt("Steel Beam", new Vector4(64, 0, 64, 0))), ("woodBox", GameArt("Wooden box", new Vector4(70, 72, 70, 72))),
                 ("targetRed", GameArt("Target red")), ("targetGreen", GameArt("Target green")),
                 ("pole", GameArt("Pole")), ("basket", GameArt("Basket")), ("lever", GameArt("Lever")), ("rope", RopeArt()));
+            // Textured ground (Docs/Tools/make_ground_art.py): cliff dirt, grass lip, spring coil, field decorations.
+            Bind(r.courseView, ("cliffDirt", GroundArt("cliff_dirt")), ("grassCap", GroundArt("grass_cap")), ("grassCapEnd", GroundArt("grass_cap_end")),
+                ("springCoil", GroundArt("spring_coil")));
+            BindArray(r.courseView, "decorations", GroundArt("tuft"), GroundArt("flower_white"), GroundArt("tuft"), GroundArt("flower_pink"), GroundArt("pebble"));
             BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
-            Bind(r.mechanism, ("course", r.courseView));
+            Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw
             Bind(r.dragHandle, ("mission", r.mission));
             Bind(r.tutorial, ("mission", r.mission), ("course", r.courseView), ("playArea", r.playArea), ("hand", r.hand));
 

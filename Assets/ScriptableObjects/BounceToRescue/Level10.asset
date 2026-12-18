@@ -22,7 +22,7 @@ MonoBehaviour:
   pads:
   - x: 370
     y: 520
-    w: 170
+    w: 187
     h: 20
     angle: 0
     bounce: 0.86
@@ -41,7 +41,7 @@ MonoBehaviour:
       y1: 0
   - x: 800
     y: 530
-    w: 130
+    w: 143
     h: 20
     angle: 0
     bounce: 1
@@ -78,7 +78,7 @@ MonoBehaviour:
   - id: t1
     x: 560
     y: 370
-    r: 38
+    r: 45.600002
     number: 1
     needs: 
     move:
@@ -90,9 +90,9 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   - id: t2
-    x: 1040
+    x: 1010
     y: 470
-    r: 40
+    r: 48
     number: 2
     needs: t1
     move:
@@ -113,7 +113,7 @@ MonoBehaviour:
     phase: 0
   hintStage2:
     valid: 1
-    angleDeg: 47.5
-    power: 0.38
-    phase: 6
+    angleDeg: 17.5
+    power: 0.34
+    phase: 6.4
   requirePanelHit: 0

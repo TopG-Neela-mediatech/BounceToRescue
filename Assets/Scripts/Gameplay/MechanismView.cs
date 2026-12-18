@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +18,18 @@ namespace tmkoc.bouncetorescue
     public class MechanismView : MonoBehaviour
     {
         [SerializeField] private CourseView course;
+        [Header("Win pop (same as Animal Claw: grow + fly to the middle + spin, then glowing rays behind it)")]
+        [SerializeField] private Sprite shine;
+        [SerializeField] private float popSeconds = 1f;
+        [Tooltip("Size of the freed animal at the end of the pop, game units (two animals: 80 % each).")]
+        [SerializeField] private float popSize = 300f;
+        [SerializeField] private float shineSize = 640f;
+        [SerializeField] private float shineSpinSeconds = 6f;
+        [Tooltip("Centre of the pop, game units (y down).")]
+        [SerializeField] private Vector2 popCentre = new Vector2(640f, 330f);
+
+        private readonly List<Image> freed = new List<Image>();
+        private bool popped;
 
         private Action<float, float> apply;       // (u, time)
         private RectTransform root;
@@ -24,7 +38,7 @@ namespace tmkoc.bouncetorescue
         private const float G = BounceSim.GroundY;
 
         // Cage on the tower: the cap's top is at FloorY, the cage stands on it.
-        private const float FloorY = 470f, CageH = 120f;
+        private const float FloorY = 470f, ArtScale = 1.15f, CageH = 120f * ArtScale;
 
         private Action<SoundManager.SfxType> sound;
 
@@ -32,6 +46,8 @@ namespace tmkoc.bouncetorescue
         {
             root = course.MechanismLayer;
             this.sound = sound;
+            freed.Clear();
+            popped = false;
             AnimalKind[] who = level.animals != null && level.animals.Length > 0 ? level.animals : new[] { AnimalKind.Bear };
             if (level.escape == EscapeKind.Basket) BuildBasket(level.cableToX > 0f ? level.cableToX : DefaultLeverX, who);
             else BuildCage(level.cableToX > 0f ? level.cableToX : 1185f, who);
@@ -43,12 +59,10 @@ namespace tmkoc.bouncetorescue
         private void BuildCage(float x0, AnimalKind[] who)
         {
             int n = who.Length;
-            float cageW = n == 1 ? 124f : 92f * n, face = n == 1 ? 96f : 80f;
+            float cageW = (n == 1 ? 124f : 92f * n) * ArtScale, face = (n == 1 ? 96f : 80f) * ArtScale;
 
-            // Tower: dirt pillar under a grass cap, standing on the field.
-            float capW = cageW + 26f, capH = capW * CourseView.Aspect(course.TowerTop), bodyTop = FloorY + capH * 0.5f;
-            course.Art(root, "Tower", course.TowerBody, x0, (bodyTop + G + 14f) * 0.5f, cageW - 6f, G + 14f - bodyTop, CourseView.Wood);
-            course.Art(root, "TowerTop", course.TowerTop, x0, FloorY + capH * 0.5f, capW, capH, CourseView.Grass);
+            // A dirt cliff from just left of the cage to the right edge of the screen and down past the ground.
+            course.Cliff(root, "CageCliff", x0 - cageW * 0.5f - 22f, FloorY, true);
 
             // The animals, a little dimmed while they are stuck in the cage.
             float floor = FloorY - 4f, faceY = floor - CageH * 0.5f;
@@ -59,6 +73,7 @@ namespace tmkoc.bouncetorescue
                 baseX[i] = x0 + (i - (n - 1) * 0.5f) * (cageW / n);
                 animals[i] = course.Art(root, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
                 animals[i].preserveAspect = true;
+                freed.Add(animals[i]);
             }
 
             // Cage: the floor beam stays; the bars and the roof beam are one lid that lifts away.
@@ -80,7 +95,7 @@ namespace tmkoc.bouncetorescue
                 float open = Seg(u, 0f, 0.5f), hop = Seg(u, 0.45f, 0.85f);
                 lid.anchoredPosition = new Vector2(0f, open * 260f);
                 lidAlpha.alpha = 1f - Seg(u, 0.25f, 0.5f);
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < n && !popped; i++)
                 {
                     float ph = t + i * 0.9f, y = faceY, rot = 0f, scale = 1f, shade;
                     if (u <= 0f)
@@ -116,10 +131,10 @@ namespace tmkoc.bouncetorescue
         /// <summary>Default course x of the crane's lever (the target cables end at its foot).</summary>
         public const float DefaultLeverX = 1218f;
         // Crane size, and points measured on Pole.png (751 x 1133), as fractions of its width / height.
-        private const float PoleH = 400f;
+        private const float PoleH = 400f * ArtScale;
         private static readonly Vector2 LeftPulley = new Vector2(82f / 751f, 112f / 1133f), RightPulley = new Vector2(0.75f, 125f / 1133f),
             LeverFoot = new Vector2(0.786f, 0.893f);
-        private const float RopeW = 7f, BasketW = 100f, LeverH = 58f, LeverTilt = -58f;
+        private const float RopeW = 8f, BasketW = 100f * ArtScale, LeverH = 58f * ArtScale, LeverTilt = -58f;
 
         /// <summary>A rope (the tiled Rope sprite) from a to b, game units.</summary>
         private void SetRope(Image img, Vector2 a, Vector2 b)
@@ -162,7 +177,7 @@ namespace tmkoc.bouncetorescue
             rig.anchorMin = rig.anchorMax = new Vector2(0f, 1f);
             rig.pivot = new Vector2(0.5f, 0.5f);
             rig.sizeDelta = Vector2.zero;
-            float face = n == 1 ? 92f : 70f;
+            float face = (n == 1 ? 92f : 70f) * ArtScale;
             var animals = new Image[n];
             var baseX = new float[n];
             float faceY = basketH * 0.36f;                          // the lower part of the face is hidden behind the wicker
@@ -171,12 +186,13 @@ namespace tmkoc.bouncetorescue
                 baseX[i] = (i - (n - 1) * 0.5f) * face * 0.62f;
                 animals[i] = course.Art(rig, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
                 animals[i].preserveAspect = true;
+                freed.Add(animals[i]);
             }
             course.Art(rig, "Basket", course.Basket, 0f, basketH * 0.5f, BasketW, basketH, CourseView.Wood);
             // free animals hop out onto the grass to the left of the lowered basket
             float freeY = G - face * 0.5f - 2f;
             var freeX = new float[n];
-            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - 92f - i * 76f;
+            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - 100f * ArtScale - i * 84f;
 
             bool leverSounded = false;
             apply = (u, t) =>
@@ -197,7 +213,7 @@ namespace tmkoc.bouncetorescue
                 rig.localRotation = Quaternion.Euler(0f, 0f, sway);
                 SetRope(ropeBasket, pulleyL, new Vector2(pulleyL.x, knotY + 2f));
 
-                for (int i = 0; i < n; i++)
+                for (int i = 0; i < n && !popped; i++)
                 {
                     float ph = t + i * 0.9f, rot = 0f, scale = 1f, shade;
                     RectTransform rt = animals[i].rectTransform;
@@ -228,6 +244,53 @@ namespace tmkoc.bouncetorescue
                     animals[i].color = new Color(shade, shade, shade, 1f);
                 }
             };
+        }
+        #endregion
+
+        #region Win pop
+        /// <summary>
+        /// Animal Claw's win reveal: the freed animal(s) grow (OutBack) while flying to the middle of the screen and spin
+        /// once round the vertical axis; then glowing rays turn slowly behind them until the win panel. Returns the pop time.
+        /// </summary>
+        public float PopWinner()
+        {
+            if (popped || freed.Count == 0) return 0f;
+            popped = true;
+            RectTransform layer = course.NewRect(course.Course, "WinPop");     // last child of the course: drawn over everything
+            layer.anchorMin = Vector2.zero; layer.anchorMax = Vector2.one; layer.offsetMin = layer.offsetMax = Vector2.zero;
+
+            Image rays = null;
+            if (shine != null)
+            {
+                rays = course.Art(layer, "Shine", shine, popCentre.x, popCentre.y, shineSize, shineSize);
+                rays.preserveAspect = true;
+                rays.gameObject.SetActive(false);
+            }
+
+            int n = freed.Count;
+            float size = n == 1 ? popSize : popSize * 0.8f;
+            for (int i = 0; i < n; i++)
+            {
+                RectTransform rt = freed[i].rectTransform;
+                rt.SetParent(layer, true);
+                rt.DOKill();
+                rt.localRotation = Quaternion.identity;
+                freed[i].color = Color.white;
+                Vector2 to = new Vector2(popCentre.x + (i - (n - 1) * 0.5f) * size * 0.95f, -popCentre.y);
+                float scale = size / Mathf.Max(1f, rt.sizeDelta.x);
+                rt.DOAnchorPos(to, popSeconds).SetEase(Ease.OutQuad).SetLink(rt.gameObject);
+                rt.DOScale(scale, popSeconds).SetEase(Ease.OutBack).SetLink(rt.gameObject);
+                Tweener spin = rt.DORotate(new Vector3(0f, 360f, 0f), popSeconds, RotateMode.FastBeyond360).SetEase(Ease.Linear).SetLink(rt.gameObject);
+                if (i == 0 && rays != null)
+                    spin.OnComplete(() =>
+                    {
+                        rays.gameObject.SetActive(true);
+                        rays.rectTransform.SetAsFirstSibling();
+                        rays.rectTransform.DORotate(new Vector3(0f, 0f, -360f), shineSpinSeconds, RotateMode.FastBeyond360)
+                            .SetEase(Ease.Linear).SetLoops(-1, LoopType.Incremental).SetLink(rays.gameObject);
+                    });
+            }
+            return popSeconds;
         }
         #endregion
     }

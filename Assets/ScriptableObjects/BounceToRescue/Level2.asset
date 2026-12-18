@@ -22,7 +22,7 @@ MonoBehaviour:
   pads:
   - x: 560
     y: 410
-    w: 190
+    w: 209
     h: 20
     angle: 0
     bounce: 0.86
@@ -46,7 +46,7 @@ MonoBehaviour:
   - id: t
     x: 1000
     y: 410
-    r: 44
+    r: 52.800003
     number: 0
     needs: 
     move:
@@ -62,8 +62,8 @@ MonoBehaviour:
   cableToX: 1185
   hintStage1:
     valid: 1
-    angleDeg: 14.5
-    power: 0.58
+    angleDeg: 10
+    power: 0.62
     phase: 0
   hintStage2:
     valid: 0

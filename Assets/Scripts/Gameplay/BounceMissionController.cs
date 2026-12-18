@@ -108,6 +108,10 @@ namespace tmkoc.bouncetorescue
             course.Build(data);
             course.SetBallVisible(false);
             mechanism.Build(data, type => Sound.PlaySFX(type));
+            // Level 1: mark the spot on the pad where the shot that wins bounces; it stays until the level is won.
+            if (levelManager.currentLevelIndex == 0 && data.hintStage1.valid
+                && sim.FirstPadContact(data.hintStage1.angleDeg, data.hintStage1.power, data.hintStage1.phase, 0f, done, out int markPad, out Vector2 markAt))
+                course.ShowBounceMark(markPad, markAt.x - BounceSim.PadPosition(data.pads[markPad], data.hintStage1.phase, 0f).x);
             Lives = levelManager.currentLevelIndex + 1 >= firstLateLevel ? livesLate : livesEarly;
             hud.SetLives(Lives, false);
             hud.SetStages(data.Staged ? data.targets.Length : 0, 0);
@@ -448,28 +452,35 @@ namespace tmkoc.bouncetorescue
         #endregion
 
         #region Win
-        [SerializeField] private float celebrateSeconds = 1.8f;
+        [Tooltip("How long the glowing rays stay behind the popped animal before the win panel (Animal Claw: 3 s).")]
+        [SerializeField] private float celebrateSeconds = 3f;
 
         private IEnumerator WinRoutine()
         {
             winning = true;
             paused = false;
+            course.HideBounceMark();
             Sound.PlayLevelWin();
             Sound.PlaySFX(SoundManager.SfxType.MechanismMotor);
+            // 1) the cage opens / the basket is lowered and the animal hops free
             float t = 0f;
-            bool cheered = false;
-            while (t < rescueSeconds + celebrateSeconds)   // hold the scene so the confetti is seen before the win panel
+            while (t < rescueSeconds)
             {
                 t += Mathf.Min(Time.deltaTime, 0.05f);
                 winU = Mathf.Min(1f, t / rescueSeconds);
-                if (t > rescueSeconds - 0.4f && !cheered)
-                {
-                    cheered = true;
-                    Sound.PlaySFX(SoundManager.SfxType.Cheer);
-                    Sound.PlaySFX(SoundManager.SfxType.Confetti);
-                    if (confetti != null) confetti.Play();
-                    course.Burst(new Vector2(Mathf.Max(1150f, data.cableToX), 420f), 26);
-                }
+                yield return null;
+            }
+            winU = 1f;
+            mechanism.Apply(1f, Time.time);
+            // 2) Animal Claw's reveal: the animal pops up to the middle and spins, with the confetti, then the rays
+            float pop = mechanism.PopWinner();
+            Sound.PlaySFX(SoundManager.SfxType.Cheer);
+            Sound.PlaySFX(SoundManager.SfxType.Confetti);
+            if (confetti != null) confetti.Play();
+            t = 0f;
+            while (t < pop + celebrateSeconds)   // hold the scene so the reveal and the confetti are seen before the win panel
+            {
+                t += Mathf.Min(Time.deltaTime, 0.05f);
                 yield return null;
             }
             flow = null;

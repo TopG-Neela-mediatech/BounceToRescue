@@ -29,7 +29,7 @@ namespace tmkoc.bouncetorescue
 
     public class BounceSim
     {
-        public const float Gravity = 1000f, BallRadius = 15f, GroundY = 676f, OutY = 900f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
+        public const float Gravity = 1000f, BallRadius = 18f, GroundY = 676f, OutY = 900f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
         public const float MinPull = 16f;   // a shorter drag is cancelled
 
         public enum Kind { Pad, Panel, Block, Barrier, Target }
@@ -261,6 +261,23 @@ namespace tmkoc.bouncetorescue
             }
             result.duration = t - startTime;
             return result;
+        }
+
+        /// <summary>Where a shot first lands on a bounce pad (pad index, ball centre), or false when it never does.</summary>
+        public bool FirstPadContact(float angleDeg, float power, float startTime, float lift, ICollection<string> done, out int pad, out Vector2 at)
+        {
+            Vector2 v = LaunchVelocity(angleDeg, power);
+            var b = new Ball { x = level.launcher.x, y = level.launcher.y, vx = v.x, vy = v.y };
+            float t = startTime;
+            pad = -1; at = default;
+            for (int n = 0; n < 2400; n++)
+            {
+                t += Step;
+                StepResult o = StepBall(ref b, t, lift, done);
+                if (o.hitPad) { pad = o.padIndex; at = new Vector2(b.x, b.y); return true; }
+                if (o.ground || o.targetHit) return false;
+            }
+            return false;
         }
 
         /// <summary>Preview points of the first flight only (stops at the first contact), every 14 steps, as in the GDD.</summary>
