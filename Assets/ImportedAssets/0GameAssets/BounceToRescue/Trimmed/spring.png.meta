@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: dc0b1043216f4d84b92409b81e453e0d
+guid: 95eb628a03f10934193fb596f8d87d8a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8449641763751069123
-    second: spring_coil_0
+      213: 2836554479157175418
+    second: spring_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -40,9 +40,9 @@ TextureImporter:
     filterMode: 1
     aniso: 1
     mipBias: 0
-    wrapU: 0
-    wrapV: 0
-    wrapW: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
@@ -72,7 +72,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 1024
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: spring_coil_0
+      name: spring_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 48
-        height: 24
+        width: 315
+        height: 571
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d3aff408597dcba80800000000000000
-      internalID: -8449641763751069123
+      spriteID: a74e43425477d5720800000000000000
+      internalID: 2836554479157175418
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      spring_coil_0: -8449641763751069123
+      spring_0: 2836554479157175418
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

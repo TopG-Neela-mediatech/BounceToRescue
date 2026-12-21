@@ -177,7 +177,6 @@ namespace tmkoc.bouncetorescue.EditorTools
         private const string ArtSrc = "Assets/ImportedAssets/BounceGameAssets/";
         private const string ArtOut = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Trimmed/";
 
-        private const string GroundDir = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Ground/";
 
         /// <summary>The user's Soil Texture (BounceGameAssets), set up to tile: the bottom of every tower / cliff.</summary>
         private static Sprite SoilArt()
@@ -198,7 +197,6 @@ namespace tmkoc.bouncetorescue.EditorTools
         }
 
         /// <summary>A generated ground sprite (full-rect mesh, repeat wrap, so UI images can tile it).</summary>
-        private static Sprite GroundArt(string file) => TileArt(GroundDir + file + ".png");
 
         private static Sprite TileArt(string path)
         {
@@ -737,10 +735,9 @@ namespace tmkoc.bouncetorescue.EditorTools
                 ("steelBeam", GameArt("Steel Beam", new Vector4(64, 0, 64, 0))), ("woodBox", GameArt("Wooden box", new Vector4(70, 72, 70, 72))),
                 ("targetRed", GameArt("Target red")), ("targetGreen", GameArt("Target green")),
                 ("pole", GameArt("Pole")), ("basket", GameArt("Basket")), ("lever", GameArt("Lever")), ("rope", RopeArt()));
-            // Textured ground: Soil Texture dirt + grass lip and spring coil from Docs/Tools/make_ground_art.py (no field decorations).
+            // Ground: only the user's art (Soil Texture dirt, Tower top on the cliffs, spring under every pad); nothing generated.
             // the user's Soil Texture is the dirt of every tower / cliff / lift pole (tiled)
-            Bind(r.courseView, ("cliffDirt", SoilArt()), ("grassCap", GroundArt("grass_cap")), ("grassCapEnd", GroundArt("grass_cap_end")),
-                ("springCoil", GroundArt("spring_coil")));
+            Bind(r.courseView, ("cliffDirt", SoilArt()), ("springCoil", GameArt("spring")));   // cliff top = the user's Tower top
             BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
             Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw
             Bind(r.dragHandle, ("mission", r.mission));
