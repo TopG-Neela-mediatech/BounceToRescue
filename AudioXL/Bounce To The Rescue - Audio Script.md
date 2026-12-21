@@ -61,7 +61,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | `slide2` | "Hit the red target to set a friend free. It turns green when you hit it!" | Encouraging |
 | `slide3` | "Pull back the ball and let go. Bounce it on the pads to hit the target!" | Encouraging |
 
-### Level intros (animal + objective in one line, never a level number; animals: bear, deer, otter, goat, fox, otter, fox, goat, deer, bear and deer)
+### Level intros (animal + objective in one line, never a level number; animals: bear, deer, otter, goat, fox, otter, fox, goat, deer, bear; always ONE animal per level)
 
 | Key | Line | Emotion |
 |---|---|---|
@@ -74,7 +74,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 | `levelintro7` | "The little fox needs help! Bounce on the moving pad and over the tall beam to the target." | Excited |
 | `levelintro8` | "The goat is up in the basket! Hit the steel beam at the top first, then the target." | Informative |
 | `levelintro9` | "The deer is waiting! Only one pad, and the target is moving. Watch it, then let go!" | Excited |
-| `levelintro10` | "The bear and the deer are stuck together! Hit target one, then target two, to open the big cage!" | Excited |
+| `levelintro10` | "The baby bear is stuck in the big cage! Hit target one, then target two, to set it free!" | Excited |
 
 ### First bounce (level 1 only: the ball lands on a pad for the first time)
 

@@ -395,8 +395,8 @@ namespace tmkoc.bouncetorescue.EditorTools
             l.barriers = new[] { Blk(830, 440, 36, 200, .55f, Mv(MoveAxis.X, 790, 880, 2.6f, .5f)) };
             l.targets = new[] { Tgt("t", 1000, 440, 44, 0, null, Mv(MoveAxis.Y, 340, 520, 2.8f, .8f)) };
 
-            l = L(10, "The Big Rescue", "Hit target 1, then target 2, to free the bear and the deer.", "Target 1 first. Then catch the moving pad and pass the beam for target 2.",
-                "Master Bounce Rescuer", RewardKind.Badge, new[] { AnimalKind.Bear, AnimalKind.Deer }, 250f, EscapeKind.Cage, 1190f);
+            l = L(10, "The Big Rescue", "Hit target 1, then target 2, to free the baby bear.", "Target 1 first. Then catch the moving pad and pass the beam for target 2.",
+                "Master Bounce Rescuer", RewardKind.Badge, new[] { AnimalKind.Bear }, 250f, EscapeKind.Cage);   // always one animal per level
             l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
             l.barriers = new[] { Blk(960, 450, 34, 190, .55f, Mv(MoveAxis.Y, 350, 520, 2.6f, .7f)) };
             l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1010, 470, 40, 2, "t1") };

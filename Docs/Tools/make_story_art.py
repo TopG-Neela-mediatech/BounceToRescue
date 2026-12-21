@@ -92,7 +92,7 @@ def crane(canvas, left, top, height, animals, lowered=0.0):
     rope(canvas, pr, (foot[0], foot[1] - lh * 0.70))
     canvas.alpha_composite(pole.resize((int(w), int(height)), Image.LANCZOS), (int(left), int(top)))
     canvas.alpha_composite(lever, (int(foot[0] - lever.width / 2), int(foot[1] - lh * 0.88)))
-    n = len(animals); size = bw * (0.92 if n == 1 else 0.6)
+    n = len(animals); size = bw * 0.75   # one animal per basket
     for i, a in enumerate(animals):
         paste(canvas, face(a, size, True), pl[0] + (i - (n - 1) / 2) * size * 0.78, knot + basket.height * 0.36)
     paste(canvas, basket, pl[0], knot + basket.height / 2)
@@ -114,12 +114,12 @@ def save(canvas, name):
     print("wrote", OUT + name)
 
 
-# 1: the baby animals are stuck: three in cages on their towers, two in the basket hanging from the crane.
+# 1: the baby animals are stuck, one per cage / basket: three in cages on their towers, one in the crane basket.
 c = Image.new("RGBA", (W, H))
 for x, top, a in zip([170, 430, 690], [560, 470, 540], ["bear baby", "Deer", "Goat baby"]):
     tower(c, x, top, 190, H)
     cage(c, x, top - 4, 200, 200, a, 165)
-crane(c, 985, 110, 760, ["Otter baby", "Fox baby"])
+crane(c, 985, 110, 760, ["Otter baby"])
 save(c, "story_1.png")
 
 # 2: the red target opens the cage; once hit it turns green and the animal is free.

@@ -40,7 +40,7 @@ All course art now comes from `Assets/ImportedAssets/BounceGameAssets/` only. Th
 - Steel Beam.png (sliced, ends kept): slanted panels, long blocks, moving barriers, cage bars
 - Wooden box.png (sliced, frame kept): chunky blocks
 - Target red / Target green: targets before / after the hit (locked = red at half alpha)
-- bear baby, Deer, Otter baby, Goat baby, Fox baby: the animals stuck in the cage (one per level, bear + deer on the last level)
+- bear baby, Deer, Otter baby, Goat baby, Fox baby: the animals stuck in the cage (always exactly one per level)
 - Story pictures: `0GameAssets/BounceToRescue/Story/`, built from the same art by `Docs/Tools/make_story_art.py`
 
 ## Round 4: basket crane + per-surface bounciness

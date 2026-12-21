@@ -48,7 +48,8 @@ namespace tmkoc.bouncetorescue
             this.sound = sound;
             freed.Clear();
             popped = false;
-            AnimalKind[] who = level.animals != null && level.animals.Length > 0 ? level.animals : new[] { AnimalKind.Bear };
+            // Always exactly ONE animal stuck per level (design rule): only the first listed animal is used.
+            AnimalKind[] who = { level.animals != null && level.animals.Length > 0 ? level.animals[0] : AnimalKind.Bear };
             if (level.escape == EscapeKind.Basket) BuildBasket(level.cableToX > 0f ? level.cableToX : DefaultLeverX, who);
             else BuildCage(level.cableToX > 0f ? level.cableToX : 1185f, who);
             Apply(0f, 0f);

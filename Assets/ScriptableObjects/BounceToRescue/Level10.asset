@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Level10
   m_EditorClassIdentifier: 
   title: The Big Rescue
-  objective: Hit target 1, then target 2, to free the bear and the deer.
+  objective: Hit target 1, then target 2, to free the baby bear.
   tip: Target 1 first. Then catch the moving pad and pass the beam for target 2.
   reward: 1
   rewardTitle: Master Bounce Rescuer
-  animals: 0000000001000000
+  animals: 00000000
   launcher: {x: 100, y: 250}
   pads:
   - x: 370
@@ -105,7 +105,7 @@ MonoBehaviour:
       phase: 0
   finalTarget: t2
   escape: 0
-  cableToX: 1190
+  cableToX: 1185
   hintStage1:
     valid: 1
     angleDeg: 10
