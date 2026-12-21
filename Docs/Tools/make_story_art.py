@@ -1,6 +1,6 @@
 """Builds the storyboard pictures (transparent PNGs shown over the BG) from the user's game art only.
 
-Source: Assets/ImportedAssets/BounceGameAssets (animal faces, steel beam, targets, slingshot, tower, pads, ball).
+Source: Assets/ImportedAssets/BounceGameAssets (animal faces, cage top / bottom, scaffolding, targets, slingshot, tower, pads, ball).
 Output: Assets/ImportedAssets/0GameAssets/BounceToRescue/Story/story_1..3.png, outro_1.png (1500 x 875).
 Run from the project root:  python Docs/Tools/make_story_art.py
 """
@@ -32,20 +32,6 @@ def paste(canvas, im, cx, cy, rot=0):
     canvas.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
 
 
-def beam(length, thick):
-    """Steel beam 'sliced' like in game: the bolted ends keep their shape, the middle stretches."""
-    b = art("Steel Beam")
-    k = thick / b.height
-    end = 64
-    e = max(1, round(end * k))
-    left = b.crop((0, 0, end, b.height)).resize((e, int(thick)), Image.LANCZOS)
-    right = b.crop((b.width - end, 0, b.width, b.height)).resize((e, int(thick)), Image.LANCZOS)
-    mid = b.crop((end, 0, b.width - end, b.height)).resize((max(1, int(length) - 2 * e), int(thick)), Image.LANCZOS)
-    out = Image.new("RGBA", (int(length), int(thick)))
-    out.alpha_composite(left, (0, 0)); out.alpha_composite(mid, (e, 0)); out.alpha_composite(right, (int(length) - e, 0))
-    return out
-
-
 def face(name, size, stuck):
     f = fit(art(name), h=size) if art(name).height >= art(name).width else fit(art(name), w=size)
     if stuck:
@@ -54,14 +40,24 @@ def face(name, size, stuck):
     return f
 
 
-def cage(canvas, cx, floor, w, h, animal=None, face_size=None, bars=4, rot=0):
-    """Animal behind steel bars: floor beam, bars, roof beam (same layout as the in-game cage)."""
-    if animal: paste(canvas, face(animal, face_size or h * 0.8, True), cx, floor - h / 2, rot)
-    paste(canvas, beam(w + 10, 16), cx, floor)
-    for i in range(bars):
-        bx = cx - w / 2 + 8 + i * (w - 16) / (bars - 1)
-        paste(canvas, beam(h, 13).rotate(90, expand=True), bx, floor - h / 2)
-    paste(canvas, beam(w + 18, 18), cx, floor - h)
+def scaffold(canvas, cx, top, bottom):
+    """The user's X-braced scaffolding tower, its top plank at `top`, standing on `bottom`."""
+    t = fit(art("Wooden X-Braced Scaffolding Tower"), h=bottom - top)
+    canvas.alpha_composite(t, (int(cx - t.width / 2), int(top)))
+
+
+def cage(canvas, cx, floor, w, animal=None, face_size=None, opened=False):
+    """The user's blue cage (same layout as in game): tray on the plank, the animal, the barred dome standing in the tray.
+    opened = the dome has lifted off (unlocked) and the animal is free."""
+    tray = fit(art("cage bottom"), w=w); dome = fit(art("cage top"), w=w * 0.9)
+    tray_bottom = floor + 5
+    dome_bottom = tray_bottom - tray.height * 0.55
+    paste(canvas, tray, cx, tray_bottom - tray.height / 2)
+    if animal:
+        fy = dome_bottom - dome.height * 0.36 - (dome.height * 0.45 if opened else 0)
+        paste(canvas, face(animal, face_size or dome.width * 0.64, not opened), cx, fy, -8 if opened else 0)
+    if opened: paste(canvas, dome, cx + w * 0.35, dome_bottom - dome.height * 1.25, -18)
+    else: paste(canvas, dome, cx, dome_bottom - dome.height / 2)
 
 
 def tower(canvas, cx, top, w, bottom):
@@ -124,8 +120,8 @@ def save(canvas, name):
 # 1: the baby animals are stuck, one per cage / basket: three in cages on their towers, one in the crane basket.
 c = Image.new("RGBA", (W, H))
 for x, top, a in zip([170, 430, 690], [560, 470, 540], ["bear baby", "Deer", "Goat baby"]):
-    tower(c, x, top, 190, H)
-    cage(c, x, top - 4, 200, 200, a, 165)
+    scaffold(c, x, top, H)
+    cage(c, x, top, 210, a)
 crane(c, 985, 110, 760, ["Otter baby"])
 save(c, "story_1.png")
 
@@ -133,10 +129,10 @@ save(c, "story_1.png")
 c = Image.new("RGBA", (W, H))
 paste(c, fit(art("Target red"), w=190), 190, 300)
 dots(c, arc((300, 300), (560, 380), 60, 9))
-tower(c, 700, 560, 220, H); cage(c, 700, 556, 230, 230, "Deer", 190)
+scaffold(c, 700, 600, H); cage(c, 700, 600, 230, "Deer")
 paste(c, fit(art("Target green"), w=190), 1010, 300)
 dots(c, arc((1110, 300), (1240, 380), 40, 5), color=(31, 167, 92, 230))
-tower(c, 1310, 560, 220, H); paste(c, face("Deer", 210, False), 1310, 430, -8)
+scaffold(c, 1310, 600, H); cage(c, 1310, 600, 230, "Deer", opened=True)
 save(c, "story_2.png")
 
 # 3: pull the slingshot, bounce the ball on the pad, hit the target.

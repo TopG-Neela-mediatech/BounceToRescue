@@ -739,6 +739,8 @@ namespace tmkoc.bouncetorescue.EditorTools
             // the user's Soil Texture is the dirt of every tower / cliff / lift pole (tiled)
             Bind(r.courseView, ("cliffDirt", SoilArt()), ("springCoil", GameArt("spring")));   // cliff top = the user's Tower top
             BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
+            Bind(r.mechanism, ("cageTop", GameArt("cage top")), ("cageBottom", GameArt("cage bottom")),
+                ("scaffold", GameArt("Wooden X-Braced Scaffolding Tower")));   // the user's cage + tower
             Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw
             Bind(r.dragHandle, ("mission", r.mission));
             Bind(r.tutorial, ("mission", r.mission), ("course", r.courseView), ("playArea", r.playArea), ("hand", r.hand));

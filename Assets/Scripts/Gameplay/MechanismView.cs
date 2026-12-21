@@ -18,6 +18,14 @@ namespace tmkoc.bouncetorescue
     public class MechanismView : MonoBehaviour
     {
         [SerializeField] private CourseView course;
+        [Header("Cage (the user's art): barred dome lid + tray base, standing on the X-braced scaffolding tower")]
+        [SerializeField] private Sprite cageTop;
+        [SerializeField] private Sprite cageBottom;
+        [SerializeField] private Sprite scaffold;
+        [SerializeField] private float cageTrayWidth = 156f;
+        [Tooltip("Scaffolding tower centre in course units (x right, y down; the scene object shows it as x, -y), same on every cage level.")]
+        [SerializeField] private Vector2 towerCenter = new Vector2(1225f, 650f);
+        [SerializeField] private Vector2 towerSize = new Vector2(250f, 450f);
         [Header("Win pop (same as Animal Claw: grow + fly to the middle + spin, then glowing rays behind it)")]
         [SerializeField] private Sprite shine;
         [SerializeField] private float popSeconds = 1f;
@@ -37,8 +45,7 @@ namespace tmkoc.bouncetorescue
         private static float Seg(float p, float a, float b) => BounceSim.Ease((p - a) / (b - a));
         private const float G = BounceSim.GroundY;
 
-        // Cage on the tower: the cap's top is at FloorY, the cage stands on it.
-        private const float FloorY = 470f, ArtScale = 1.15f, CageH = 120f * ArtScale;
+        private const float ArtScale = 1.15f;
 
         private Action<SoundManager.SfxType> sound;
 
@@ -60,40 +67,40 @@ namespace tmkoc.bouncetorescue
 
         public void Apply(float u, float time) => apply?.Invoke(Mathf.Min(1f, u), time);
 
+        private static float Aspect(Sprite sp, float fallback) => sp != null ? sp.rect.width / sp.rect.height : fallback;
+
         private void BuildCage(float x0, AnimalKind[] who)
         {
             int n = who.Length;
-            float cageW = (n == 1 ? 124f : 92f * n) * ArtScale, face = (n == 1 ? 96f : 80f) * ArtScale;
+            // The scaffolding tower at the user's set place and size (every cage level); the cage sits centred on its top plank.
+            x0 = towerCenter.x;
+            float plankY = towerCenter.y - towerSize.y * 0.5f;
+            course.Art(root, "CageTower", scaffold, towerCenter.x, towerCenter.y, towerSize.x, towerSize.y, CourseView.Orange);
 
-            // A dirt cliff from just left of the cage to the right edge of the screen and down past the ground.
-            course.Cliff(root, "CageCliff", x0 - cageW * 0.5f - 22f, FloorY, true);
+            // The cage: the blue tray sits on the plank (it stays), the barred dome stands in it (the lid that lifts away).
+            float trayW = cageTrayWidth, trayH = trayW / Aspect(cageBottom, 3.5f);
+            float trayBottom = plankY + 5f, topW = trayW * 0.9f, topH = topW / Aspect(cageTop, 0.88f);
+            float topBottom = trayBottom - trayH * 0.55f;                  // the bars end inside the tray
+            course.Art(root, "CageBase", cageBottom, x0, trayBottom - trayH * 0.5f, trayW, trayH, CourseView.Gray);
 
-            // The animals, a little dimmed while they are stuck in the cage.
-            float floor = FloorY - 4f, faceY = floor - CageH * 0.5f;
+            // The animal, a little dimmed while it is stuck, inside the bars (under the dome's rim).
+            float face = topW * 0.64f, faceY = topBottom - topH * 0.36f;
             AnimalFocus = new Vector2(x0, faceY);
             var animals = new Image[n];
             var baseX = new float[n];
             for (int i = 0; i < n; i++)
             {
-                baseX[i] = x0 + (i - (n - 1) * 0.5f) * (cageW / n);
+                baseX[i] = x0 + (i - (n - 1) * 0.5f) * (topW / n);
                 animals[i] = course.Art(root, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
                 animals[i].preserveAspect = true;
                 freed.Add(animals[i]);
             }
 
-            // Cage: the floor beam stays; the bars and the roof beam are one lid that lifts away.
-            course.Beam(root, "CageFloor", x0, floor, cageW + 10f, 14f, false);
             RectTransform lid = course.NewRect(root, "CageLid");
             lid.anchorMin = Vector2.zero; lid.anchorMax = Vector2.one; lid.offsetMin = lid.offsetMax = Vector2.zero;
             var lidAlpha = lid.gameObject.AddComponent<CanvasGroup>();
             lidAlpha.blocksRaycasts = false; lidAlpha.interactable = false;
-            int bars = n == 1 ? 4 : 2 + n * 2;
-            for (int i = 0; i < bars; i++)
-            {
-                float bx = x0 - cageW * 0.5f + 7f + i * (cageW - 14f) / (bars - 1);
-                course.Beam(lid, "Bar", bx, floor - CageH * 0.5f, CageH, 12f, true);
-            }
-            course.Beam(lid, "CageRoof", x0, floor - CageH, cageW + 16f, 16f, false);
+            course.Art(lid, "CageTop", cageTop, x0, topBottom - topH * 0.5f, topW, topH, CourseView.Gray);
 
             apply = (u, t) =>
             {

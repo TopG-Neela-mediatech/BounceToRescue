@@ -1,0 +1,767 @@
+fileFormatVersion: 2
+guid: d3bb8e4d63ae954449d49bb55532c083
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2691232168777787895
+    second: cage bottom_0
+  - first:
+      213: 974834487612759201
+    second: cage bottom_1
+  - first:
+      213: -6893165515611048792
+    second: cage bottom_2
+  - first:
+      213: 925097730526787415
+    second: cage bottom_3
+  - first:
+      213: -3745285404540684828
+    second: cage bottom_4
+  - first:
+      213: 5532335931028430274
+    second: cage bottom_5
+  - first:
+      213: -8607169668768300108
+    second: cage bottom_6
+  - first:
+      213: 3192288749950027645
+    second: cage bottom_7
+  - first:
+      213: -3011860678688560674
+    second: cage bottom_8
+  - first:
+      213: 7858786200102522217
+    second: cage bottom_9
+  - first:
+      213: 6689943724715340377
+    second: cage bottom_10
+  - first:
+      213: 7715134468930926247
+    second: cage bottom_11
+  - first:
+      213: -3272423455464195491
+    second: cage bottom_12
+  - first:
+      213: -208463826513989906
+    second: cage bottom_13
+  - first:
+      213: 2925530815762859362
+    second: cage bottom_14
+  - first:
+      213: -8411418563857128497
+    second: cage bottom_15
+  - first:
+      213: -6064963569693203964
+    second: cage bottom_16
+  - first:
+      213: 2790310779776959918
+    second: cage bottom_17
+  - first:
+      213: 4412910033470663367
+    second: cage bottom_18
+  - first:
+      213: -8935998003730394782
+    second: cage bottom_19
+  - first:
+      213: -7390518950321105936
+    second: cage bottom_20
+  - first:
+      213: -5290742918662415898
+    second: cage bottom_21
+  - first:
+      213: 7294216260496773769
+    second: cage bottom_22
+  - first:
+      213: -1282448672095439260
+    second: cage bottom_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: cage bottom_0
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 643
+        width: 106
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f9aa14166d295520800000000000000
+      internalID: 2691232168777787895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_1
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 660
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ac55f43dce478d00800000000000000
+      internalID: 974834487612759201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_2
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 672
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a4f7003c7e8650a0800000000000000
+      internalID: -6893165515611048792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_3
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 643
+        width: 33
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 757b19a0c7b96dc00800000000000000
+      internalID: 925097730526787415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_4
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 654
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e5b5e794c2160cc0800000000000000
+      internalID: -3745285404540684828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_5
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 649
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cd541bb73ec6cc40800000000000000
+      internalID: 5532335931028430274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_6
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 643
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b38c8bf9c03d8880800000000000000
+      internalID: -8607169668768300108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_7
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 1
+        width: 559
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d774f3164b94d4c20800000000000000
+      internalID: 3192288749950027645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_8
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 173
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed92dc59ba8b336d0800000000000000
+      internalID: -3011860678688560674
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 122
+        width: 25
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96d4ade4964001d60800000000000000
+      internalID: 7858786200102522217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_10
+      rect:
+        serializedVersion: 2
+        x: 566
+        y: 133
+        width: 38
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 952f20f6f5477dc50800000000000000
+      internalID: 6689943724715340377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_11
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 85
+        width: 10
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a6fff64ce9a11b60800000000000000
+      internalID: 7715134468930926247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_12
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 65
+        width: 7
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5a766e84340692d0800000000000000
+      internalID: -3272423455464195491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_13
+      rect:
+        serializedVersion: 2
+        x: 594
+        y: 35
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eee6d1811436b1df0800000000000000
+      internalID: -208463826513989906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_14
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 15
+        width: 42
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 265010dd6c2999820800000000000000
+      internalID: 2925530815762859362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_15
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 14
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc36b2cb163a44b80800000000000000
+      internalID: -8411418563857128497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_16
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 0
+        width: 26
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40260c454cbe4dba0800000000000000
+      internalID: -6064963569693203964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_17
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 6
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea58c89dedc29b620800000000000000
+      internalID: 2790310779776959918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_18
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 14
+        width: 79
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7caa6ca7b4ecd3d30800000000000000
+      internalID: 4412910033470663367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_19
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 15
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 261dc0a1925fcf380800000000000000
+      internalID: -8935998003730394782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_20
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 10
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f3515cdb2a9f6990800000000000000
+      internalID: -7390518950321105936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_21
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 4
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e99637d8518396b0800000000000000
+      internalID: -5290742918662415898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_22
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 1
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 982d9c1ea034a3560800000000000000
+      internalID: 7294216260496773769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cage bottom_23
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 4
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46674193ab3d33ee0800000000000000
+      internalID: -1282448672095439260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      cage bottom_0: 2691232168777787895
+      cage bottom_1: 974834487612759201
+      cage bottom_10: 6689943724715340377
+      cage bottom_11: 7715134468930926247
+      cage bottom_12: -3272423455464195491
+      cage bottom_13: -208463826513989906
+      cage bottom_14: 2925530815762859362
+      cage bottom_15: -8411418563857128497
+      cage bottom_16: -6064963569693203964
+      cage bottom_17: 2790310779776959918
+      cage bottom_18: 4412910033470663367
+      cage bottom_19: -8935998003730394782
+      cage bottom_2: -6893165515611048792
+      cage bottom_20: -7390518950321105936
+      cage bottom_21: -5290742918662415898
+      cage bottom_22: 7294216260496773769
+      cage bottom_23: -1282448672095439260
+      cage bottom_3: 925097730526787415
+      cage bottom_4: -3745285404540684828
+      cage bottom_5: 5532335931028430274
+      cage bottom_6: -8607169668768300108
+      cage bottom_7: 3192288749950027645
+      cage bottom_8: -3011860678688560674
+      cage bottom_9: 7858786200102522217
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
