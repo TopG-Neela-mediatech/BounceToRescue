@@ -89,7 +89,7 @@ MonoBehaviour:
   hintStage1:
     valid: 1
     angleDeg: 10
-    power: 0.42
+    power: 0.38
     phase: 0
   hintStage2:
     valid: 0

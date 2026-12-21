@@ -32,11 +32,9 @@ namespace tmkoc.bouncetorescue
         [SerializeField] private Sprite targetRed, targetGreen;
         [Tooltip("Basket escape: the crane (Pole), its rope (tiled), the hanging basket and the lever that lowers it.")]
         [SerializeField] private Sprite pole, basket, lever, rope;
-        [Header("Textured ground (Docs/Tools/make_ground_art.py, colours from the Tower art)")]
+        [Header("Textured ground: the user's Soil Texture for the dirt; lip and springs from Docs/Tools/make_ground_art.py")]
         [SerializeField] private Sprite cliffDirt;
         [SerializeField] private Sprite grassCap, grassCapEnd, springCoil;
-        [Tooltip("Field decorations scattered on the grass (tufts, flowers, pebbles).")]
-        [SerializeField] private Sprite[] decorations;
         [Tooltip("Indexed by AnimalKind (Bear, Deer, Otter, Goat, Fox).")]
         [SerializeField] private Sprite[] animals;
 
@@ -50,7 +48,7 @@ namespace tmkoc.bouncetorescue
 
         private class PadView
         {
-            public RectTransform root, body; public float squash; public Image pole, poleBase;
+            public RectTransform root, body; public float squash;
             public RectTransform[] springs; public Image[] plates; public float springTop, springRest;
         }
         private class BlockView { public RectTransform root; }
@@ -249,8 +247,6 @@ namespace tmkoc.bouncetorescue
             trailCount = 0;
             bounceMark = null;
             cageCliffX = 0f;
-            RectTransform groundLayer = Layer("Ground", course);
-            BuildGround(groundLayer, level);
 
             // Draw order as in the GDD: mechanism, cable, launcher, panels / blocks / pads / barriers, targets, sling, aim, ball, fx.
             mechLayer = Layer("Mechanism", course);
@@ -283,16 +279,18 @@ namespace tmkoc.bouncetorescue
         private void BuildLauncher(Transform parent, Vector2 s)
         {
             // A dirt cliff from the left edge of the screen down past the ground, grass on top; the slingshot stands on it.
-            Cliff(parent, "LaunchCliff", s.x + 72f, s.y + 40f, false);
+            // the lip's top is where the slingshot's base stands (its foot sinks a little into the top band)
+            Cliff(parent, "LaunchCliff", s.x + 72f, SlingTop(s) + SlingH - 6f, false);
             float h = SlingH, w = h / Aspect(slingshot);
             Art(parent, "Slingshot", slingshot, s.x, SlingTop(s) + h * 0.5f, w, h, Wood);
             slingL = Line(parent, "BandL", BandAnchor(s, -1), s, 7, Red2);
             slingR = Line(parent, "BandR", BandAnchor(s, 1), s, 7, Red2);
         }
 
-        // Slingshot sprite: SlingH units tall, its top half of that above the ball; the red tapes sit 18% down, 36.5% of its width off centre.
+        // Slingshot sprite: SlingH units tall, its top 30% of that above the ball so the ball rests in the fork, just under the
+        // red tapes (18% down, 36.5% of its width off centre); the launch point (the ball) itself never moves.
         private const float SlingH = 130f;
-        private static float SlingTop(Vector2 s) => s.y - SlingH * 0.5f;
+        private static float SlingTop(Vector2 s) => s.y - SlingH * 0.3f;
         private Vector2 BandAnchor(Vector2 s, int side) => new Vector2(s.x + side * 0.365f * SlingH / Aspect(slingshot), SlingTop(s) + SlingH * 0.18f);
 
         private PadView BuildPad(PadSpec p, bool panel)
@@ -319,19 +317,10 @@ namespace tmkoc.bouncetorescue
                 float w = p.w * 1.06f, h = w * Aspect(sp);
                 Image art = Art(v.body, "Pad", sp, 0f, 0f, w, h, p.color == PadColor.Purple ? Purple : Blue);
                 Center(art.rectTransform, new Vector2(0f, p.h * 0.5f - h * 0.2f));
-                // springs from the pad's underside down to the ground (not under the rising pads, they have a pole)
-                if (!p.lift.enabled && springCoil != null) BuildSprings(v, p, h);
+                // springs from the pad's underside down to the ground (a rising pad comes up out of the ground on them)
+                if (springCoil != null) BuildSprings(v, p, h);
             }
             if (p.move.enabled) BuildRail(p.move, p.x, p.y, p.w, p.h);
-            if (p.lift.enabled)
-            {
-                // lift pole: a dirt pillar standing on a grass cap (same art as the towers)
-                v.pole = Box(obstacleLayer, "LiftPole", p.x - 10, p.y + 14, 20, 100, 0, Wood);
-                if (towerBody != null) { v.pole.sprite = towerBody; v.pole.color = Color.white; }
-                v.poleBase = Box(obstacleLayer, "LiftBase", p.x - 34, BounceSim.GroundY - 4, 68, 68 * Aspect(towerTop), 0, Grass);
-                if (towerTop != null) { v.poleBase.sprite = towerTop; v.poleBase.color = Color.white; }
-                v.pole.transform.SetAsFirstSibling(); v.poleBase.transform.SetAsFirstSibling();
-            }
             return v;
         }
 
@@ -486,18 +475,14 @@ namespace tmkoc.bouncetorescue
             if (extendsRight) cageCliffX = dirtEdge;
 
             float dx0 = extendsRight ? dirtEdge : -Far, dx1 = extendsRight ? 1280f + Far : dirtEdge;
-            Image dirt = Box(root, "Dirt", dx0, dirtTop, dx1 - dx0, CliffBottom - dirtTop, 0f, Wood);
-            if (cliffDirt != null) Tile(dirt, cliffDirt, 150f);
-            // a soft shaded rim on the open side
-            Image rim = Box(root, "Rim", extendsRight ? dirtEdge : dirtEdge - 9f, dirtTop, 9f, CliffBottom - dirtTop, 0f, new Color(0.35f, 0.17f, 0.08f, 0.35f));
+            Repeat(root, "Dirt", cliffDirt, dx0, dirtTop, dx1 - dx0, CliffBottom - dirtTop, SoilTile, Wood);   // the user's Soil Texture
 
             // grass lip: tiled body (its tiling starts at the joint, so the scallops meet the rounded end) + the end piece
             float joint = edgeX - open * endW;
             float bx0, bx1;
             if (extendsRight) { bx0 = joint; bx1 = 1280f + Far; }
             else { bx1 = joint; bx0 = joint - Mathf.Ceil((joint + Far) / period) * period; }
-            Image cap = Box(root, "GrassLip", bx0, capTop, bx1 - bx0, CapH, 0f, Grass);
-            if (grassCap != null) Tile(cap, grassCap, CapH, true);
+            Repeat(root, "GrassLip", grassCap, bx0, capTop, bx1 - bx0, CapH, grassCap != null ? CapH * grassCap.rect.width / grassCap.rect.height : CapH, Grass);
             Image end = Box(root, "GrassLipEnd", extendsRight ? edgeX : joint, capTop, endW, CapH, 0f, Grass);
             if (grassCapEnd != null) { end.sprite = grassCapEnd; end.color = Color.white; }
             if (extendsRight)
@@ -508,46 +493,48 @@ namespace tmkoc.bouncetorescue
             }
         }
 
-        /// <summary>Tiles a sprite over an image; one tile is tileUnits tall (height = true) or wide.</summary>
-        private static void Tile(Image img, Sprite s, float tileUnits, bool byHeight = false)
+        private const float SoilTile = 150f;   // tile widths in game units
+
+        /// <summary>
+        /// ONE image (a single quad) that repeats a texture inside itself through its UVs; the texture is set to wrap Repeat.
+        /// A tiled UI Image is built from many separate quads instead, and the hairline gaps between them let the grass behind
+        /// show through as thin green lines on some screens. Top-left corner at (x, y), one tile = tileW units wide.
+        /// </summary>
+        public RawImage Repeat(Transform parent, string name, Sprite s, float x, float y, float w, float h, float tileW, Color fallback)
         {
-            img.sprite = s; img.color = Color.white; img.type = Image.Type.Tiled;
-            img.pixelsPerUnitMultiplier = (byHeight ? s.rect.height : s.rect.width) / tileUnits;
+            RectTransform rt = NewRect(parent, name);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            var img = rt.gameObject.AddComponent<RawImage>();
+            img.raycastTarget = false;
+            if (s != null) { img.texture = s.texture; img.color = Color.white; } else img.color = fallback;
+            SetRepeat(img, x, y, w, h, tileW);
+            return img;
         }
 
-        // Tufts, flowers and pebbles scattered on the field (fixed per level, never on a cliff).
-        private void BuildGround(Transform parent, LevelData level)
+        /// <summary>Moves / resizes a Repeat image; the pattern stays the same size and starts at its top-left corner.</summary>
+        public static void SetRepeat(RawImage img, float x, float y, float w, float h, float tileW)
         {
-            if (decorations == null || decorations.Length == 0) return;
-            var rnd = new System.Random(1234 + Mathf.RoundToInt(level.launcher.y) + level.pads.Length * 31 + level.targets.Length * 7 + (int)level.escape * 13 + Mathf.RoundToInt(level.cableToX));
-            float left = level.launcher.x + 110f, right = level.escape == EscapeKind.Cage ? level.cableToX - 110f : 1340f;
-            for (int i = 0; i < 16; i++)
-            {
-                Sprite sp = decorations[rnd.Next(decorations.Length)];
-                if (sp == null) continue;
-                float x = Mathf.Lerp(left, right, (i + (float)rnd.NextDouble() * 0.8f) / 16f);
-                float y = 618f + (float)rnd.NextDouble() * 96f;          // bottom of the sprite (farther = higher and smaller)
-                float h = Mathf.Lerp(28f, 46f, (y - 618f) / 96f) * (sp.name.Contains("pebble") ? 0.6f : 1f);
-                float w = h * sp.rect.width / sp.rect.height;
-                Image img = Box(parent, "Deco", x - w * 0.5f, y - h, w, h, 0f, Color.white);
-                img.sprite = sp;
-                if (rnd.Next(2) == 0) img.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            }
+            RectTransform rt = img.rectTransform;
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(Mathf.Max(0f, w), Mathf.Max(0f, h));
+            Texture t = img.texture;
+            float tileH = t != null ? tileW * t.height / t.width : tileW, u = w / tileW, v = h / tileH;
+            img.uvRect = new Rect(0f, 1f - v, u, v);
         }
 
         // Two coil springs hold each pad up from the ground; they squash with the pad when the ball lands.
         private void BuildSprings(PadView v, PadSpec p, float artH)
         {
-            float under = p.y - (p.h * 0.5f - artH * 0.2f) + artH * 0.32f;   // y (down) of the pad art's underside, at rest
-            v.springTop = under - p.y;
+            float restY = p.lift.enabled ? p.lift.y1 : p.y;                    // a rising pad: its raised height is the rest length
+            float under = restY - (p.h * 0.5f - artH * 0.2f) + artH * 0.32f;   // y (down) of the pad art's underside, at rest
+            v.springTop = under - restY;
             v.springRest = Mathf.Max(10f, BounceSim.GroundY + 4f - under);
             v.springs = new RectTransform[2];
             v.plates = new Image[2];
             int at = v.root.GetSiblingIndex();
             for (int i = 0; i < 2; i++)
             {
-                Image coil = Box(obstacleLayer, "Spring", 0f, 0f, SpringW, v.springRest, 0f, Gray);
-                Tile(coil, springCoil, SpringW);
+                RawImage coil = Repeat(obstacleLayer, "Spring", springCoil, 0f, 0f, SpringW, v.springRest, SpringW, Gray);
                 coil.rectTransform.pivot = new Vector2(0.5f, 0f);     // squashes towards the ground
                 coil.transform.SetSiblingIndex(at);
                 v.springs[i] = coil.rectTransform;
@@ -558,9 +545,13 @@ namespace tmkoc.bouncetorescue
 
         private void UpdateSprings(PadView v, PadSpec s, Vector2 p, float sink)
         {
-            float top = p.y + v.springTop + sink, ground = BounceSim.GroundY + 4f, len = Mathf.Max(4f, ground - top);
+            float top = p.y + v.springTop + sink, ground = BounceSim.GroundY + 4f, len = ground - top;
+            bool show = len > 8f;   // a rising pad still under the ground shows no springs (nothing sits on the grass by itself)
             for (int i = 0; i < 2; i++)
             {
+                v.springs[i].gameObject.SetActive(show);
+                v.plates[i].gameObject.SetActive(show);
+                if (!show) continue;
                 float x = p.x + (i == 0 ? -1f : 1f) * s.w * 0.27f;
                 RectTransform rt = v.springs[i];
                 rt.anchoredPosition = new Vector2(x, -ground);
@@ -630,10 +621,6 @@ namespace tmkoc.bouncetorescue
             v.body.localScale = new Vector3(1f + v.squash * 0.06f, 1f - v.squash * 0.12f, 1f);
             v.body.anchoredPosition = new Vector2(0f, -sink);
             if (v.springs != null) UpdateSprings(v, s, p, sink);
-            if (v.pole != null)
-            {
-                SetBox(v.pole, p.x - 8, p.y + 14, 16, Mathf.Max(0f, BounceSim.GroundY + 8f - p.y - 14f));
-            }
         }
 
         private void UpdateTarget(TargetView v, TargetSpec s, float t, ICollection<string> done, float dt)

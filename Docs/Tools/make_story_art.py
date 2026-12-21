@@ -66,7 +66,14 @@ def cage(canvas, cx, floor, w, h, animal=None, face_size=None, bars=4, rot=0):
 
 def tower(canvas, cx, top, w, bottom):
     cap = fit(art("Tower top"), w=w + 26)
-    body = art("Tower Bottom").resize((int(w - 6), int(bottom - top - cap.height / 2)), Image.LANCZOS)
+    # the user's Soil Texture, tiled (200 px per tile) over the tower body
+    bw, bh = int(w - 6), int(bottom - top - cap.height / 2)
+    soil = Image.open(SRC + "Soil Texture.png").convert("RGB").convert("RGBA")   # its edge pixels are half transparent: drop alpha
+    tile = soil.resize((200, 200), Image.LANCZOS)
+    body = Image.new("RGBA", (bw, bh))
+    for ty in range(0, bh, 200):
+        for tx in range(0, bw, 200):
+            body.alpha_composite(tile, (tx, ty))
     canvas.alpha_composite(body, (int(cx - body.width / 2), int(top + cap.height / 2)))
     paste(canvas, cap, cx, top + cap.height / 2)
 

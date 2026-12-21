@@ -56,7 +56,7 @@ MonoBehaviour:
       phase: 0
     lift:
       enabled: 1
-      y0: 720
+      y0: 820
       y1: 560
   blocks: []
   panels: []

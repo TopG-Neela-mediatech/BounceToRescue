@@ -16,7 +16,7 @@ MonoBehaviour:
   - backgroundSprite: {fileID: 21300000, guid: 70b0172e1ec970d458ced4b2e8fda2de, type: 3}
     foregroundSprite: {fileID: -1266373445036665370, guid: 8df167fec1308f340ae050020f5ebfcd, type: 3}
     captionText: Hooray! All the baby animals are free! You are a Bounce Rescue Hero!
-    displayDuration: 4
+    displayDuration: 4.5
     transitionIn: 0
     transitionOut: 1
     narrationClip: {fileID: 0}

@@ -96,6 +96,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 Finish("timeout");
                 return;
             }
+            if (m.IntroPlaying) { m.SkipIntro(); return; }   // the intro is checked by hand; the walkthrough taps through it
             if (m.State != BounceMissionController.BallState.Ready || !m.LevelActive || m.IsPaused || m.IsWinning) return;
             if (now - lastShot < 0.05) return;
 

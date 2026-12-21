@@ -100,7 +100,13 @@ namespace tmkoc.bouncetorescue
         {
             int n = 0;
             const float h = Step;
-            for (int i = 0; i < padCount; i++) { var s = level.pads[i]; Fill(ref n, Kind.Pad, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, SurfaceBounce.ForPad(s.color), 0f, 0f); }
+            for (int i = 0; i < padCount; i++)
+            {
+                var s = level.pads[i];
+                // a rising pad still waiting under the ground is not there yet (a falling ball must not bounce off it)
+                if (s.lift.enabled && lift <= 0f) { Fill(ref n, Kind.Pad, i, new Vector2(-9999f, -9999f), new Vector2(-9999f, -9999f), 0f, 0f, 0f, 0f, 0f, 0f); continue; }
+                Fill(ref n, Kind.Pad, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, SurfaceBounce.ForPad(s.color), 0f, 0f);
+            }
             for (int i = 0; i < panelCount; i++) { var s = level.panels[i]; Fill(ref n, Kind.Panel, i, PadPosition(s, t, lift), PadPosition(s, t + h, lift), s.w / 2f, s.h / 2f, s.angle, s.bounce, 0f, 0f); }
             for (int i = 0; i < blockCount; i++) { var s = level.blocks[i]; Fill(ref n, Kind.Block, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.4f, 0f); }
             for (int i = 0; i < barrierCount; i++) { var s = level.barriers[i]; Fill(ref n, Kind.Barrier, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.5f, 0f); }

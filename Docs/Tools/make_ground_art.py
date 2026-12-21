@@ -1,11 +1,10 @@
 """Textured ground art for Bounce To The Rescue (colours sampled from the user's Tower Bottom / Tower top art).
 
 Writes into Assets/ImportedAssets/0GameAssets/BounceToRescue/Ground/:
-  cliff_dirt.png      256x256, seamless both ways: dirt with soft strata and pebbles (the launcher / cage cliffs)
+  (the cliff dirt itself is the user's BounceGameAssets/Soil Texture.png, no longer generated)
   grass_cap.png       256x72, seamless horizontally: grass lip with a scalloped bottom (4 scallops per tile)
   grass_cap_end.png   96x72: the rounded end of the lip (its left edge continues the tile)
   spring_coil.png     48x24, seamless vertically: one turn of a steel spring (tiled under the bounce pads)
-  tuft.png, flower_white.png, flower_pink.png, pebble.png: field decorations
 Run: python Docs/Tools/make_ground_art.py
 """
 import os
@@ -154,7 +153,5 @@ def decorations():
 
 
 if __name__ == "__main__":
-    cliff()
     caps()
     spring()
-    decorations()

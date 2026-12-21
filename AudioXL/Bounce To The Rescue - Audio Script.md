@@ -42,6 +42,18 @@ Scripts
 - **Throttled lines:** `bounce*` on the 1st bounce, then every 3rd, never within 7 s. `miss*` every 2nd, 8 s. `idle*` at most every 15 s. `helpshot*` at most every 12 s. SFX play every time.
 - **Merged lines:** each level's story beat + objective is one short line (`levelintroN`), because a new line would cut the previous one. `levelwin*` plays as the rescue starts. There is no sticker / badge pop-up.
 - **Story slides** (opening `slide*` and ending `outro*`) use the returned length to time each slide (minimum 3 s). Their captions are the same text as the lines.
+
+### Level intro camera (timed to the `levelintroN` line; the clips are not recorded yet, so a ~7.5 s line is assumed)
+Every level intro has the same three parts, and the camera (`CourseCamera` on LevelMain, driven by `BounceMissionController.IntroRoutine`; the HUD does not move) follows them. Keep recordings close to these times; the beats are tunable in the mission's "Level intro" fields.
+
+| Time (s) | Voice (part of the line) | Camera / screen |
+|---|---|---|
+| 0.0 - 2.5 | "Oh no, the baby deer is stuck in a cage!" | zooms in (x1.9) on the stuck animal in its cage / basket and stays on it |
+| 2.5 - 4.3 | "Bounce the ball on the pad..." | pans to the slingshot and the first pad (0.7 s); a demo ball is pulled back for ~1 s, the dotted line shows its way |
+| 4.3 - ~6.5 | "...to hit the target and free it!" | the demo ball is let go (the level's winning shot) and the camera follows it (x1.4) over the pad to the target |
+| ~6.5 - 7.5 | (end of line) | zooms back out to the full view; the real ball appears and play starts |
+
+Lines are written to one pattern so they all fit: "Oh no, the baby {animal} is stuck in a {cage / basket}! Bounce the ball {the level's twist} to hit the target and free it!" (about 23 words). A new line for a new level should keep that shape and length.
 - **Random sets** never play the same line twice in a row.
 
 ---
@@ -59,22 +71,22 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 |---|---|---|
 | `slide1` | "Oh no! Our baby animal friends are stuck in cages and baskets!" | Excited |
 | `slide2` | "Hit the red target to set a friend free. It turns green when you hit it!" | Encouraging |
-| `slide3` | "Pull back the ball and let go. Bounce it on the pads to hit the target!" | Encouraging |
+| `slide3` | "Pull the ball back and look at the little dots. They show where it will fly! Move it until the dots point at the pad, then let go!" | Informative |
 
-### Level intros (animal + objective in one line, never a level number; animals: bear, deer, otter, goat, fox, otter, fox, goat, deer, bear; always ONE animal per level)
+### Level intros (one pattern, about the same length: ~23 words, assumed ~7.5 s; the intro camera is timed to it: 1) "Oh no, the baby X is stuck in a cage/basket!" zoom on the animal, 2) "Bounce the ball ..." pan to the slingshot and the pad, the demo ball is pulled back, 3) "...to hit the target and free it!" the camera follows the ball to the target. Never a level number; always ONE animal)
 
 | Key | Line | Emotion |
 |---|---|---|
-| `levelintro1` | "The baby bear is stuck up in a basket! Pull the ball back and let go. Bounce it on the purple pad to hit the red target!" | Encouraging |
-| `levelintro2` | "The baby deer is stuck! The pad is up high. Try a new pull to bounce the ball to the target." | Encouraging |
-| `levelintro3` | "The baby otter is up in the basket! Bounce the ball through the little gap to hit the target." | Cheerful |
-| `levelintro4` | "The baby goat is stuck! Bounce on the pad, miss the moving beam, and hit the target." | Excited |
-| `levelintro5` | "The baby fox is stuck! Hit target one first, then target two." | Excited |
-| `levelintro6` | "The otter is in the basket again! Bounce over the beam and under the roof to reach the target." | Informative |
-| `levelintro7` | "The little fox needs help! Bounce on the moving pad and over the tall beam to the target." | Excited |
-| `levelintro8` | "The goat is up in the basket! Hit the steel beam at the top first, then the target." | Informative |
-| `levelintro9` | "The deer is waiting! Only one pad, and the target is moving. Watch it, then let go!" | Excited |
-| `levelintro10` | "The baby bear is stuck in the big cage! Hit target one, then target two, to set it free!" | Excited |
+| `levelintro1` | "Oh no, the baby bear is stuck in a basket! Bounce the ball on the purple pad to hit the target and free it!" | Encouraging |
+| `levelintro2` | "Oh no, the baby deer is stuck in a cage! Bounce the ball on the high pad to hit the target and free it!" | Encouraging |
+| `levelintro3` | "Oh no, the baby otter is stuck in a basket! Bounce the ball through the little gap to hit the target and free it!" | Encouraging |
+| `levelintro4` | "Oh no, the baby goat is stuck in a cage! Bounce the ball past the moving beam to hit the target and free it!" | Encouraging |
+| `levelintro5` | "Oh no, the baby fox is stuck in a cage! Bounce the ball to hit target one, then target two, to free it!" | Encouraging |
+| `levelintro6` | "Oh no, the baby otter is stuck in a basket! Bounce the ball over the beam to hit the target and free it!" | Encouraging |
+| `levelintro7` | "Oh no, the baby fox is stuck in a cage! Bounce the ball on the moving pad to hit the target and free it!" | Encouraging |
+| `levelintro8` | "Oh no, the baby goat is stuck in a basket! Bounce the ball off the top beam to hit the target and free it!" | Encouraging |
+| `levelintro9` | "Oh no, the baby deer is stuck in a cage! Bounce the ball and catch the moving target to set it free!" | Encouraging |
+| `levelintro10` | "Oh no, the baby bear is stuck in a big cage! Bounce the ball to hit target one, then target two, to free it!" | Encouraging |
 
 ### First bounce (level 1 only: the ball lands on a pad for the first time)
 
@@ -153,7 +165,7 @@ Voice direction: a warm, cheerful big-sister / big-brother narrator for ages 3-6
 |---|---|---|
 | `slide1-3` | each opening slide appears (first launch only) | `StoryController` -> `SoundManager.PlayIntroSlide(i)` |
 | `outro1` | the ending slide appears (after the last rescue) | `StoryController` -> `PlayOutroSlide(i)` |
-| `levelintro1-10` | the level starts (and again after a manual restart) | `BounceMissionController.StartLevel` -> `PlayLevelIntro(index)` |
+| `levelintro1-10` | the level starts (and again after a retry), together with the intro camera (zoom on the animal, pan to the pad, demo shot); a tap skips the camera, not the line | `BounceMissionController.BeginGameplay` -> `PlayLevelIntro(index)` + `IntroRoutine` |
 | `firstbounce` | level 1 only: the ball lands on a pad for the first time | `BounceMissionController` -> `PlayFirstBounce()` |
 | `bounce1-3` | the ball bounces on a pad (throttled) | `PlayBounce()` |
 | `miss1-4` | the ball fell or flew away (throttled) | `BounceMissionController.EndAttempt` -> `PlayMiss()` |

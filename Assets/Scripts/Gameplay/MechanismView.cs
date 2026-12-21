@@ -42,6 +42,9 @@ namespace tmkoc.bouncetorescue
 
         private Action<SoundManager.SfxType> sound;
 
+        /// <summary>Course point (game units) of the stuck animal, for the level intro's zoom.</summary>
+        public Vector2 AnimalFocus { get; private set; }
+
         public void Build(LevelData level, Action<SoundManager.SfxType> sound)
         {
             root = course.MechanismLayer;
@@ -67,6 +70,7 @@ namespace tmkoc.bouncetorescue
 
             // The animals, a little dimmed while they are stuck in the cage.
             float floor = FloorY - 4f, faceY = floor - CageH * 0.5f;
+            AnimalFocus = new Vector2(x0, faceY);
             var animals = new Image[n];
             var baseX = new float[n];
             for (int i = 0; i < n; i++)
@@ -182,6 +186,7 @@ namespace tmkoc.bouncetorescue
             var animals = new Image[n];
             var baseX = new float[n];
             float faceY = basketH * 0.36f;                          // the lower part of the face is hidden behind the wicker
+            AnimalFocus = new Vector2(pulleyL.x, hangY + basketH * 0.4f);
             for (int i = 0; i < n; i++)
             {
                 baseX[i] = (i - (n - 1) * 0.5f) * face * 0.62f;

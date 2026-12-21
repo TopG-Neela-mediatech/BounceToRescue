@@ -179,17 +179,36 @@ namespace tmkoc.bouncetorescue.EditorTools
 
         private const string GroundDir = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Ground/";
 
-        /// <summary>A generated ground sprite (full-rect mesh, repeat wrap, so UI images can tile it).</summary>
-        private static Sprite GroundArt(string file)
+        /// <summary>The user's Soil Texture (BounceGameAssets), set up to tile: the bottom of every tower / cliff.</summary>
+        private static Sprite SoilArt()
         {
-            string path = GroundDir + file + ".png";
+            // Its outermost pixel ring is half transparent (alpha 163-198): when it repeats, the field behind shows through
+            // as thin green lines. Soil is solid, so the importer ignores the PNG's alpha (the file itself is untouched).
+            string path = ArtSrc + "Soil Texture.png";
+            Sprite s = TileArt(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer != null && importer.alphaSource != TextureImporterAlphaSource.None)
+            {
+                importer.alphaSource = TextureImporterAlphaSource.None;
+                importer.alphaIsTransparency = false;
+                importer.SaveAndReimport();
+                s = S(path);
+            }
+            return s;
+        }
+
+        /// <summary>A generated ground sprite (full-rect mesh, repeat wrap, so UI images can tile it).</summary>
+        private static Sprite GroundArt(string file) => TileArt(GroundDir + file + ".png");
+
+        private static Sprite TileArt(string path)
+        {
             AssetDatabase.ImportAsset(path);
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null) { Debug.LogError("Missing ground art " + path + " (run Docs/Tools/make_ground_art.py)"); return null; }
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             if (importer.textureType != TextureImporterType.Sprite || importer.wrapMode != TextureWrapMode.Repeat || importer.mipmapEnabled
-                || settings.spriteMeshType != SpriteMeshType.FullRect || !importer.alphaIsTransparency)
+                || settings.spriteMeshType != SpriteMeshType.FullRect)
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
@@ -313,7 +332,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             { 3, (new HintShot { valid = true, angleDeg = 73.0f, power = 0.78f, phase = 0.00f }, default) },
             { 4, (new HintShot { valid = true, angleDeg = 46.0f, power = 0.54f, phase = 0.00f }, default) },
             { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 32.5f, power = 0.38f, phase = 6.40f }) },
-            { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.42f, phase = 0.00f }, default) },
+            { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
             { 7, (new HintShot { valid = true, angleDeg = 19.0f, power = 0.42f, phase = 1.20f }, default) },
             { 8, (new HintShot { valid = true, angleDeg = 68.5f, power = 0.70f, phase = 0.00f }, default) },
             { 9, (new HintShot { valid = true, angleDeg = 49.0f, power = 0.58f, phase = 4.40f }, default) },
@@ -365,7 +384,7 @@ namespace tmkoc.bouncetorescue.EditorTools
 
             l = L(5, "Free the Baby Fox", "Hit target 1 to raise the pad, then target 2 to open the cage.", "Hit target 1 first. The second pad will rise, then a new ball loads.",
                 "Bounce Rescue Hero", RewardKind.Badge, new[] { AnimalKind.Fox }, 250f, EscapeKind.Cage);
-            l.pads = new[] { Pad(420, 520, 190, 20, .86f, PadColor.Purple), Pad(730, 560, 180, 20, .86f, PadColor.Orange, default, Lift(720, 560)) };
+            l.pads = new[] { Pad(420, 520, 190, 20, .86f, PadColor.Purple), Pad(730, 560, 180, 20, .86f, PadColor.Orange, default, Lift(820, 560)) };
             l.barriers = new[] { Blk(880, 430, 34, 200, .55f, Mv(MoveAxis.Y, 350, 510, 2.6f, .7f)) };
             l.targets = new[] { Tgt("t1", 640, 380, 40, 1), Tgt("t2", 1010, 480, 42, 2, "t1") };
             l.finalTarget = "t2";
@@ -415,7 +434,8 @@ namespace tmkoc.bouncetorescue.EditorTools
         {
             (StoryArt + "story_1.png", "Oh no! Our baby animal friends are stuck in cages and baskets!"),
             (StoryArt + "story_2.png", "Hit the red target to set a friend free. It turns green when you hit it!"),
-            (StoryArt + "story_3.png", "Pull back the ball and let go. Bounce it on the pads to hit the target!"),
+            // for a 4-year-old: the dots are the "trajectory" (aiming means moving the ball until the dots point at the pad)
+            (StoryArt + "story_3.png", "Pull the ball back and look at the little dots. They show where it will fly! Move it until the dots point at the pad, then let go!"),
         });
 
         // Ending story: after the last rescue, before the game-end panel.
@@ -435,7 +455,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                     backgroundSprite = gameBg,
                     foregroundSprite = SpriteAt(slides[i].fg),
                     captionText = slides[i].caption,
-                    displayDuration = 4f,
+                    displayDuration = slides[i].caption.Length > 90 ? 7f : 4.5f,   // long lines stay up until they have been said
                     transitionIn = SlideTransitionType.FadeIn,
                     transitionOut = SlideTransitionType.FadeOut
                 };
@@ -450,7 +470,7 @@ namespace tmkoc.bouncetorescue.EditorTools
         private class Refs
         {
             public RectTransform playArea, hud, topBar, course, hand;
-            public CourseView courseView; public MechanismView mechanism; public LaunchDragHandle dragHandle; public Image dragArea;
+            public CourseView courseView; public MechanismView mechanism; public CourseCamera introCamera; public LaunchDragHandle dragHandle; public Image dragArea;
             public Button backButton;
             public GameObject stagesRoot;
             public TextMeshProUGUI livesText;
@@ -475,6 +495,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             // The park picture lives inside the PlayArea so the ground always lines up with the course (also when tablets
             // scale it); its extended edges cover the rest of any screen.
             RectTransform levelMain = Stretch(Node("LevelMain", canvas));
+            r.introCamera = levelMain.gameObject.AddComponent<CourseCamera>();   // the level intro zooms / pans LevelMain (not the HUD)
             r.playArea = Node("PlayArea", levelMain, Vector2.zero, new Vector2(1280, 720));
             // The user's BG (16:9) scaled to cover the extended picture area; the field below the fence holds the course ground.
             Sprite bg = gameBg;
@@ -705,20 +726,21 @@ namespace tmkoc.bouncetorescue.EditorTools
             BindArray(r.levelManager, "levels", levels);
 
             Bind(r.mission, ("course", r.courseView), ("mechanism", r.mechanism), ("hud", r.hudController),
-                ("confetti", r.confetti), ("tutorial", r.tutorial));
+                ("confetti", r.confetti), ("tutorial", r.tutorial), ("introCamera", r.introCamera));
+            Bind(r.introCamera, ("course", r.courseView));
             Bind(r.courseView, ("playArea", r.playArea), ("course", r.course),
                 ("rounded", P("ui_rounded")), ("circle", P("ui_circle")), ("triangle", P("ui_triangle")), ("fontAsset", font));
             // The user's game art only (BounceGameAssets): ball, slingshot, towers, pads, beam, crate, targets, animal faces.
             Bind(r.courseView, ("ballSprite", GameArt("Ball")), ("slingshot", GameArt("Slingshot")),
-                ("towerBody", GameArt("Tower Bottom")), ("towerTop", GameArt("Tower top")),
+                ("towerBody", SoilArt()), ("towerTop", GameArt("Tower top")),
                 ("padPurple", GameArt("Bounce pad")), ("padTrampoline", GameArt("Bounce pad 2")),
                 ("steelBeam", GameArt("Steel Beam", new Vector4(64, 0, 64, 0))), ("woodBox", GameArt("Wooden box", new Vector4(70, 72, 70, 72))),
                 ("targetRed", GameArt("Target red")), ("targetGreen", GameArt("Target green")),
                 ("pole", GameArt("Pole")), ("basket", GameArt("Basket")), ("lever", GameArt("Lever")), ("rope", RopeArt()));
-            // Textured ground (Docs/Tools/make_ground_art.py): cliff dirt, grass lip, spring coil, field decorations.
-            Bind(r.courseView, ("cliffDirt", GroundArt("cliff_dirt")), ("grassCap", GroundArt("grass_cap")), ("grassCapEnd", GroundArt("grass_cap_end")),
+            // Textured ground: Soil Texture dirt + grass lip and spring coil from Docs/Tools/make_ground_art.py (no field decorations).
+            // the user's Soil Texture is the dirt of every tower / cliff / lift pole (tiled)
+            Bind(r.courseView, ("cliffDirt", SoilArt()), ("grassCap", GroundArt("grass_cap")), ("grassCapEnd", GroundArt("grass_cap_end")),
                 ("springCoil", GroundArt("spring_coil")));
-            BindArray(r.courseView, "decorations", GroundArt("tuft"), GroundArt("flower_white"), GroundArt("tuft"), GroundArt("flower_pink"), GroundArt("pebble"));
             BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
             Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw
             Bind(r.dragHandle, ("mission", r.mission));
