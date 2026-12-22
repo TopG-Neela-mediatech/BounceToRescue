@@ -522,7 +522,7 @@ namespace tmkoc.bouncetorescue
             img.rectTransform.pivot = new Vector2(0.5f, 0f);     // stands on its base, squashes towards the ground
             img.transform.SetSiblingIndex(v.root.GetSiblingIndex());   // behind the pad
             v.spring = img.rectTransform;
-            v.shadow = GroundShadow(obstacleLayer, p.x, v.springW * 1.25f);
+            v.shadow = GroundShadow(obstacleLayer, p.x, v.springW * 1.7f);
             if (v.shadow != null) v.shadow.transform.SetSiblingIndex(img.transform.GetSiblingIndex());   // under the spring's base
         }
 

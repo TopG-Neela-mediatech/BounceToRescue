@@ -40,7 +40,7 @@ MonoBehaviour:
       y0: 0
       y1: 0
   blocks:
-  - x: 790
+  - x: 690
     y: 625
     w: 80
     h: 110
@@ -53,7 +53,7 @@ MonoBehaviour:
       travel: 0
       dwell: 0
       phase: 0
-  - x: 790
+  - x: 690
     y: 315
     w: 80
     h: 290
@@ -70,9 +70,9 @@ MonoBehaviour:
   barriers: []
   targets:
   - id: t
-    x: 960
-    y: 560
-    r: 60.000004
+    x: 830
+    y: 505
+    r: 55.2
     number: 0
     needs: 
     move:
@@ -88,8 +88,8 @@ MonoBehaviour:
   cableToX: 1218
   hintStage1:
     valid: 1
-    angleDeg: 73
-    power: 0.78
+    angleDeg: 77.5
+    power: 0.82
     phase: 0
   hintStage2:
     valid: 0

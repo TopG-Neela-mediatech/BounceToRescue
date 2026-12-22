@@ -22,7 +22,7 @@ namespace tmkoc.bouncetorescue
         [SerializeField] private Sprite cageTop;
         [SerializeField] private Sprite cageBottom;
         [SerializeField] private Sprite scaffold;
-        [SerializeField] private float cageTrayWidth = 156f;
+        [SerializeField] private float cageTrayWidth = 236f;
         [Tooltip("Scaffolding tower centre in course units (x right, y down; the scene object shows it as x, -y), same on every cage level.")]
         [SerializeField] private Vector2 towerCenter = new Vector2(1225f, 650f);
         [SerializeField] private Vector2 towerSize = new Vector2(250f, 450f);
@@ -69,12 +69,22 @@ namespace tmkoc.bouncetorescue
 
         private static float Aspect(Sprite sp, float fallback) => sp != null ? sp.rect.width / sp.rect.height : fallback;
 
+        /// <summary>The full-body animal (the user's art), as big as fits in maxW x maxH keeping its shape. Returns its size.</summary>
+        private Image Animal(Transform parent, AnimalKind kind, float cx, float cy, float maxW, float maxH, out Vector2 size)
+        {
+            Sprite sp = course.AnimalSprite(kind);
+            float a = Aspect(sp, 1f), h = Mathf.Min(maxH, maxW / a);
+            size = new Vector2(h * a, h);
+            return course.Art(parent, "Animal_" + kind, sp, cx, cy, size.x, size.y, CourseView.Orange);
+        }
+
         private void BuildCage(float x0, AnimalKind[] who)
         {
             int n = who.Length;
             // The scaffolding tower at the user's set place and size (every cage level); the cage sits centred on its top plank.
             x0 = towerCenter.x;
             float plankY = towerCenter.y - towerSize.y * 0.5f;
+            course.GroundShadow(root, towerCenter.x, towerSize.x * 1.3f);   // soft shadow where the tower's legs meet the grass
             course.Art(root, "CageTower", scaffold, towerCenter.x, towerCenter.y, towerSize.x, towerSize.y, CourseView.Orange);
 
             // The cage: the blue tray sits on the plank (it stays), the barred dome stands in it (the lid that lifts away).
@@ -83,18 +93,18 @@ namespace tmkoc.bouncetorescue
             float topBottom = trayBottom - trayH * 0.55f;                  // the bars end inside the tray
             course.Art(root, "CageBase", cageBottom, x0, trayBottom - trayH * 0.5f, trayW, trayH, CourseView.Gray);
 
-            // The animal, a little dimmed while it is stuck, inside the bars (under the dome's rim).
-            float face = topW * 0.64f, faceY = topBottom - topH * 0.36f;
-            AnimalFocus = new Vector2(x0, faceY);
+            // The whole animal, a little dimmed while it is stuck, standing in the tray inside the bars (under the dome's rim).
+            float feetY = trayBottom - trayH * 0.64f, faceY = 0f;   // feet on the tray's inner floor, behind its front rim and the bars
             var animals = new Image[n];
             var baseX = new float[n];
             for (int i = 0; i < n; i++)
             {
                 baseX[i] = x0 + (i - (n - 1) * 0.5f) * (topW / n);
-                animals[i] = course.Art(root, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
-                animals[i].preserveAspect = true;
+                animals[i] = Animal(root, who[i], baseX[i], 0f, topW * 0.7f / n, topH * 0.6f, out Vector2 sz);
+                faceY = feetY - sz.y * 0.5f;                               // centre of the body, feet on the tray
                 freed.Add(animals[i]);
             }
+            AnimalFocus = new Vector2(x0, faceY);
 
             RectTransform lid = course.NewRect(root, "CageLid");
             lid.anchorMin = Vector2.zero; lid.anchorMax = Vector2.one; lid.offsetMin = lid.offsetMax = Vector2.zero;
@@ -120,7 +130,7 @@ namespace tmkoc.bouncetorescue
                     }
                     else if (u < 1f)
                     {
-                        y -= Mathf.Sin(hop * Mathf.PI) * 80f;                 // hops up out of the open cage
+                        y -= Mathf.Sin(hop * Mathf.PI) * 120f;                // hops up out of the open cage
                         rot = Mathf.Sin(hop * Mathf.PI) * (i % 2 == 0 ? -12f : 12f);
                         shade = Mathf.Lerp(0.8f, 1f, open);
                     }
@@ -146,7 +156,7 @@ namespace tmkoc.bouncetorescue
         private const float PoleH = 400f * ArtScale;
         private static readonly Vector2 LeftPulley = new Vector2(82f / 751f, 112f / 1133f), RightPulley = new Vector2(0.75f, 125f / 1133f),
             LeverFoot = new Vector2(0.786f, 0.893f);
-        private const float RopeW = 8f, BasketW = 100f * ArtScale, LeverH = 58f * ArtScale, LeverTilt = -58f;
+        private const float RopeW = 8f, BasketW = 140f * ArtScale, LeverH = 58f * ArtScale, LeverTilt = -58f;
 
         /// <summary>A rope (the tiled Rope sprite) from a to b, game units.</summary>
         private void SetRope(Image img, Vector2 a, Vector2 b)
@@ -190,23 +200,24 @@ namespace tmkoc.bouncetorescue
             rig.anchorMin = rig.anchorMax = new Vector2(0f, 1f);
             rig.pivot = new Vector2(0.5f, 0.5f);
             rig.sizeDelta = Vector2.zero;
-            float face = (n == 1 ? 92f : 70f) * ArtScale;
             var animals = new Image[n];
             var baseX = new float[n];
-            float faceY = basketH * 0.36f;                          // the lower part of the face is hidden behind the wicker
-            AnimalFocus = new Vector2(pulleyL.x, hangY + basketH * 0.4f);
+            var halfH = new float[n];
+            // the whole animal stands in the basket: its legs are hidden by the wicker, head and shoulders peek over the rim
+            float feetY = basketH * 0.72f, faceY = 0f;
             for (int i = 0; i < n; i++)
             {
-                baseX[i] = (i - (n - 1) * 0.5f) * face * 0.62f;
-                animals[i] = course.Art(rig, "Animal_" + who[i], course.AnimalSprite(who[i]), baseX[i], faceY, face, face, CourseView.Orange);
-                animals[i].preserveAspect = true;
+                animals[i] = Animal(rig, who[i], 0f, 0f, BasketW * 0.8f / n, basketH * 0.78f, out Vector2 sz);
+                baseX[i] = (i - (n - 1) * 0.5f) * sz.x * 0.7f;
+                halfH[i] = sz.y * 0.5f;
+                faceY = feetY - halfH[i];
                 freed.Add(animals[i]);
             }
+            AnimalFocus = new Vector2(pulleyL.x, hangY + basketH * 0.5f);
             course.Art(rig, "Basket", course.Basket, 0f, basketH * 0.5f, BasketW, basketH, CourseView.Wood);
             // free animals hop out onto the grass to the left of the lowered basket
-            float freeY = G - face * 0.5f - 2f;
             var freeX = new float[n];
-            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - 100f * ArtScale - i * 84f;
+            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - BasketW * 0.5f - 70f * ArtScale - i * 84f;
 
             bool leverSounded = false;
             apply = (u, t) =>
@@ -245,7 +256,7 @@ namespace tmkoc.bouncetorescue
                     {
                         // hops out of the basket in an arc and lands on the grass, then bounces happily
                         if (rt.parent != root) rt.SetParent(root, false);
-                        Vector2 from = new Vector2(pulleyL.x + baseX[i], downY + faceY), to = new Vector2(freeX[i], freeY);
+                        Vector2 from = new Vector2(pulleyL.x + baseX[i], downY + faceY), to = new Vector2(freeX[i], G - 2f - halfH[i]);
                         Vector2 p = Vector2.Lerp(from, to, hop);
                         p.y -= Mathf.Sin(hop * Mathf.PI) * 110f;
                         if (u >= 1f) { p.y -= Mathf.Abs(Mathf.Sin(ph * 6f)) * 16f; scale = 1f + Mathf.Abs(Mathf.Sin(ph * 6f)) * 0.06f; }
@@ -291,7 +302,7 @@ namespace tmkoc.bouncetorescue
                 rt.localRotation = Quaternion.identity;
                 freed[i].color = Color.white;
                 Vector2 to = new Vector2(popCentre.x + (i - (n - 1) * 0.5f) * size * 0.95f, -popCentre.y);
-                float scale = size / Mathf.Max(1f, rt.sizeDelta.x);
+                float scale = size / Mathf.Max(1f, Mathf.Max(rt.sizeDelta.x, rt.sizeDelta.y));
                 rt.DOAnchorPos(to, popSeconds).SetEase(Ease.OutQuad).SetLink(rt.gameObject);
                 rt.DOScale(scale, popSeconds).SetEase(Ease.OutBack).SetLink(rt.gameObject);
                 Tweener spin = rt.DORotate(new Vector3(0f, 360f, 0f), popSeconds, RotateMode.FastBeyond360).SetEase(Ease.Linear).SetLink(rt.gameObject);

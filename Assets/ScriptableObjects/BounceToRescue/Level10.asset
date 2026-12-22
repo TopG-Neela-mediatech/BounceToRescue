@@ -90,7 +90,7 @@ MonoBehaviour:
       dwell: 0
       phase: 0
   - id: t2
-    x: 1010
+    x: 1035
     y: 470
     r: 48
     number: 2
@@ -115,5 +115,5 @@ MonoBehaviour:
     valid: 1
     angleDeg: 17.5
     power: 0.34
-    phase: 6.4
+    phase: 6
   requirePanelHit: 0

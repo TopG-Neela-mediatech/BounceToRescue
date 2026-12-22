@@ -70,7 +70,7 @@ MonoBehaviour:
   barriers: []
   targets:
   - id: t
-    x: 892
+    x: 838
     y: 480
     r: 57.600002
     number: 0

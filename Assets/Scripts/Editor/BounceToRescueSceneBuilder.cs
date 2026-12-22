@@ -327,14 +327,14 @@ namespace tmkoc.bouncetorescue.EditorTools
             // HINTS-BEGIN
             { 1, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.46f, phase = 0.00f }, default) },
             { 2, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.62f, phase = 0.00f }, default) },
-            { 3, (new HintShot { valid = true, angleDeg = 73.0f, power = 0.78f, phase = 0.00f }, default) },
+            { 3, (new HintShot { valid = true, angleDeg = 77.5f, power = 0.82f, phase = 0.00f }, default) },
             { 4, (new HintShot { valid = true, angleDeg = 46.0f, power = 0.54f, phase = 0.00f }, default) },
             { 5, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.34f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 32.5f, power = 0.38f, phase = 6.40f }) },
             { 6, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.38f, phase = 0.00f }, default) },
             { 7, (new HintShot { valid = true, angleDeg = 19.0f, power = 0.42f, phase = 1.20f }, default) },
             { 8, (new HintShot { valid = true, angleDeg = 68.5f, power = 0.70f, phase = 0.00f }, default) },
             { 9, (new HintShot { valid = true, angleDeg = 49.0f, power = 0.58f, phase = 4.40f }, default) },
-            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 17.5f, power = 0.34f, phase = 6.40f }) },
+            { 10, (new HintShot { valid = true, angleDeg = 10.0f, power = 0.30f, phase = 0.00f }, new HintShot { valid = true, angleDeg = 17.5f, power = 0.34f, phase = 6.00f }) },
             // HINTS-END
         };
 
@@ -361,7 +361,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             var l = L(1, "Free the Baby Bear", "Hit the red target to lower the baby bear's basket.", "Pull the ball back and let go. The target only works on a bounced ball, so use the purple pad!",
                 "First Bounce", RewardKind.Sticker, new[] { AnimalKind.Bear }, 250f, EscapeKind.Basket);
             l.pads = new[] { Pad(540, 520, 210, 20, .86f, PadColor.Purple) };
-            l.targets = new[] { Tgt("t", 880, 400, 44) };
+            l.targets = new[] { Tgt("t", 850, 400, 44) };   // clear of the basket's way down
 
             l = L(2, "Free the Baby Deer", "Reach the target that opens the deer's cage.", "Only one pad, and it is high up. Try a different pull strength and direction.",
                 "Double Bounce", RewardKind.Sticker, new[] { AnimalKind.Deer }, 250f, EscapeKind.Cage);
@@ -371,8 +371,8 @@ namespace tmkoc.bouncetorescue.EditorTools
             l = L(3, "Free the Baby Otter", "Send the ball through the gap between the crates and the beam.", "Bounce on the pad, then thread the ball through the small gap.",
                 "Bounce Explorer", RewardKind.Sticker, new[] { AnimalKind.Otter }, 230f, EscapeKind.Basket);
             l.pads = new[] { Pad(470, 520, 190, 20, .9f, PadColor.Orange) };
-            l.blocks = new[] { Blk(790, 625, 80, 110, .5f), Blk(790, 315, 80, 290, .5f) };
-            l.targets = new[] { Tgt("t", 960, 560, 50) };
+            l.blocks = new[] { Blk(690, 625, 80, 110, .5f), Blk(690, 315, 80, 290, .5f) };
+            l.targets = new[] { Tgt("t", 830, 505, 46) };   // left of the basket's way down, above where the freed otter lands
 
             l = L(4, "Free the Baby Goat", "Bounce past the moving beam and hit the goat's target.", "One pad. Watch the moving beam, then let go when the way is clear.",
                 "Perfect Timing", RewardKind.Sticker, new[] { AnimalKind.Goat }, 250f, EscapeKind.Cage);
@@ -391,7 +391,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 "Triple Bounce", RewardKind.Sticker, new[] { AnimalKind.Otter }, 250f, EscapeKind.Basket);
             l.pads = new[] { Pad(440, 540, 150, 20, .86f, PadColor.Purple) };
             l.blocks = new[] { Blk(720, 550, 60, 250, .5f), Blk(880, 240, 160, 40, .5f) };
-            l.targets = new[] { Tgt("t", 892, 480, 48) };   // clear of the crane's basket
+            l.targets = new[] { Tgt("t", 838, 480, 48) };   // clear of the crane's basket and the freed otter
 
             l = L(7, "Catch the Moving Pad", "Intercept the moving pad and clear the tall beam.", "Only the moving pad bounces. Pick your moment, then clear the beam.",
                 "Moving Pad Pilot", RewardKind.Sticker, new[] { AnimalKind.Fox }, 250f, EscapeKind.Cage);
@@ -416,7 +416,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 "Master Bounce Rescuer", RewardKind.Badge, new[] { AnimalKind.Bear }, 250f, EscapeKind.Cage);   // always one animal per level
             l.pads = new[] { Pad(370, 520, 170, 20, .86f, PadColor.Purple), Pad(800, 530, 130, 20, .86f, PadColor.Blue, Mv(MoveAxis.X, 740, 880, 2.6f, 1.0f)) };
             l.barriers = new[] { Blk(960, 450, 34, 190, .55f, Mv(MoveAxis.Y, 350, 520, 2.6f, .7f)) };
-            l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1010, 470, 40, 2, "t1") };
+            l.targets = new[] { Tgt("t1", 560, 370, 38, 1), Tgt("t2", 1035, 470, 40, 2, "t1") };   // right of the moving beam's path
             l.finalTarget = "t2";
 
             foreach (LevelData d in levels) EditorUtility.SetDirty(d);
@@ -759,7 +759,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             Bind(r.introCamera, ("course", r.courseView));
             Bind(r.courseView, ("playArea", r.playArea), ("course", r.course),
                 ("rounded", P("ui_rounded")), ("circle", P("ui_circle")), ("triangle", P("ui_triangle")), ("fontAsset", font));
-            // The user's game art only (BounceGameAssets): ball, slingshot, towers, pads, beam, crate, targets, animal faces.
+            // The user's game art only (BounceGameAssets): ball, slingshot, towers, pads, beam, crate, targets, full-body animals.
             Bind(r.courseView, ("ballSprite", GameArt("Ball")), ("slingshot", GameArt("Slingshot")),
                 ("towerBody", SoilArt()), ("towerTop", GameArt("Tower top")),
                 ("padPurple", GameArt("Bounce pad")), ("padTrampoline", GameArt("Bounce pad 2")),
@@ -770,7 +770,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             // the user's Soil Texture is the dirt of every tower / cliff / lift pole (tiled)
             Bind(r.courseView, ("cliffDirt", SoilArt()), ("springCoil", GameArt("spring")),
                 ("shadowTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Epic Toon FX/Textures/circle_soft.png")));   // soft ground shadows   // cliff top = the user's Tower top
-            BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
+            BindArray(r.courseView, "animals", GameArt("bear baby 1"), GameArt("Deer fole"), GameArt("otter baby 1"), GameArt("Goat lamb"), GameArt("Fox pup"));   // full-body animals
             Bind(r.mechanism, ("cageTop", GameArt("cage top")), ("cageBottom", GameArt("cage bottom")),
                 ("scaffold", GameArt("Wooden X-Braced Scaffolding Tower")));   // the user's cage + tower
             Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw

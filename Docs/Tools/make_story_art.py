@@ -1,6 +1,6 @@
 """Builds the storyboard pictures (transparent PNGs shown over the BG) from the user's game art only.
 
-Source: Assets/ImportedAssets/BounceGameAssets (animal faces, cage top / bottom, scaffolding, targets, slingshot, tower, pads, ball).
+Source: Assets/ImportedAssets/BounceGameAssets (full-body animals, cage top / bottom, scaffolding, targets, slingshot, tower, pads, ball).
 Output: Assets/ImportedAssets/0GameAssets/BounceToRescue/Story/outro_1.png (1500 x 875). The opening slides use the
 user's own panels BounceGameAssets/01-03.png; story_1..3.png are still written but not used in the game.
 Run from the project root:  python Docs/Tools/make_story_art.py
@@ -19,7 +19,7 @@ def art(name):
     return im.crop(a.getbbox())
 
 
-ANIMALS = ["bear baby", "Deer", "Otter baby", "Goat baby", "Fox baby"]
+ANIMALS = ["bear baby 1", "Deer fole", "otter baby 1", "Goat lamb", "Fox pup"]   # full-body animals
 
 
 def fit(im, w=None, h=None):
@@ -120,20 +120,20 @@ def save(canvas, name):
 
 # 1: the baby animals are stuck, one per cage / basket: three in cages on their towers, one in the crane basket.
 c = Image.new("RGBA", (W, H))
-for x, top, a in zip([170, 430, 690], [560, 470, 540], ["bear baby", "Deer", "Goat baby"]):
+for x, top, a in zip([170, 430, 690], [560, 470, 540], ["bear baby 1", "Deer fole", "Goat lamb"]):
     scaffold(c, x, top, H)
     cage(c, x, top, 210, a)
-crane(c, 985, 110, 760, ["Otter baby"])
+crane(c, 985, 110, 760, ["otter baby 1"])
 save(c, "story_1.png")
 
 # 2: the red target opens the cage; once hit it turns green and the animal is free.
 c = Image.new("RGBA", (W, H))
 paste(c, fit(art("Target red"), w=190), 190, 300)
 dots(c, arc((300, 300), (560, 380), 60, 9))
-scaffold(c, 700, 600, H); cage(c, 700, 600, 230, "Deer")
+scaffold(c, 700, 600, H); cage(c, 700, 600, 230, "Deer fole")
 paste(c, fit(art("Target green"), w=190), 1010, 300)
 dots(c, arc((1110, 300), (1240, 380), 40, 5), color=(31, 167, 92, 230))
-scaffold(c, 1310, 600, H); cage(c, 1310, 600, 230, "Deer", opened=True)
+scaffold(c, 1310, 600, H); cage(c, 1310, 600, 230, "Deer fole", opened=True)
 save(c, "story_2.png")
 
 # 3: pull the slingshot, bounce the ball on the pad, hit the target.
@@ -155,7 +155,7 @@ paste(c, fit(art("Bounce pad 2"), w=780), 750, 745)
 for i, a in enumerate(ANIMALS):
     x = 230 + i * 260
     y = 470 - math.sin(i / 4 * math.pi) * 150
-    paste(c, face(a, 230, False), x, y, (-10, 6, 0, -6, 10)[i])
+    paste(c, face(a, 270, False), x, y, (-8, 5, 0, -5, 8)[i])
 for x in (120, 1380):
     paste(c, fit(art("Target green"), w=150), x, 160)
 save(c, "outro_1.png")
