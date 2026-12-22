@@ -32,7 +32,11 @@ namespace tmkoc.bouncetorescue
         public const float Gravity = 1000f, BallRadius = 18f, GroundY = 676f, OutY = 900f, MaxLaunchSpeed = 1000f, MaxPull = 110f, Step = 1f / 240f, MaxSpeed = 1700f;
         public const float MinPull = 16f;   // a shorter drag is cancelled
 
-        public enum Kind { Pad, Panel, Block, Barrier, Target }
+        public enum Kind { Pad, Panel, Block, Barrier, Target, Wall }
+
+        // The launcher cliff (the slingshot stands on it) is solid: its face is LaunchWallX units right of the launcher and
+        // its top LaunchWallTop units below it (CourseView draws the cliff's top at launcher.y + 85, the same line).
+        public const float LaunchWallX = 60f, LaunchWallTop = 88f, WallBounce = 0.5f;
 
         public struct Collider
         {
@@ -44,7 +48,7 @@ namespace tmkoc.bouncetorescue
 
         public struct StepResult
         {
-            public bool hitSolid, hitPad, hitOther, ground, targetHit, hitTargetBody;
+            public bool hitSolid, hitPad, hitOther, hitWall, ground, targetHit, hitTargetBody;
             public int padIndex, targetIndex;
             public float impact;
         }
@@ -60,7 +64,7 @@ namespace tmkoc.bouncetorescue
             this.level = level;
             padCount = level.pads.Length; panelCount = level.panels.Length; blockCount = level.blocks.Length;
             barrierCount = level.barriers.Length; targetCount = level.targets.Length;
-            cols = new Collider[padCount + panelCount + blockCount + barrierCount + targetCount];
+            cols = new Collider[padCount + panelCount + blockCount + barrierCount + targetCount + 1];   // + the launcher wall
         }
 
         public static float Ease(float t) => t < 0f ? 0f : t > 1f ? 1f : t * t * (3f - 2f * t);
@@ -111,6 +115,10 @@ namespace tmkoc.bouncetorescue
             for (int i = 0; i < blockCount; i++) { var s = level.blocks[i]; Fill(ref n, Kind.Block, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.4f, 0f); }
             for (int i = 0; i < barrierCount; i++) { var s = level.barriers[i]; Fill(ref n, Kind.Barrier, i, BlockPosition(s, t), BlockPosition(s, t + h), s.w / 2f, s.h / 2f, 0f, s.bounce, Mathf.Min(s.w, s.h) / 2f * 0.5f, 0f); }
             for (int i = 0; i < targetCount; i++) { var s = level.targets[i]; Fill(ref n, Kind.Target, i, TargetPosition(s, t), TargetPosition(s, t + h), 0f, 0f, 0f, 0f, 0f, s.r); }
+            // the launcher cliff: a big static box from far off the left edge to its face, from its top down past the ground
+            float wx = level.launcher.x + LaunchWallX, wy = level.launcher.y + LaunchWallTop, left = -2000f, bottom = OutY + 600f;
+            Vector2 wc = new Vector2((left + wx) * 0.5f, (wy + bottom) * 0.5f);
+            Fill(ref n, Kind.Wall, 0, wc, wc, (wx - left) * 0.5f, (bottom - wy) * 0.5f, 0f, WallBounce, 8f, 0f);
         }
 
         private static bool Collide(ref Ball b, in Collider c, ref StepResult o)
@@ -177,6 +185,7 @@ namespace tmkoc.bouncetorescue
                     if (c.kind == Kind.Pad) { o.hitPad = true; o.padIndex = c.index; }
                     else { o.hitOther = true; b.panelHit = true; }
                 }
+                else if (c.kind == Kind.Wall) o.hitWall = true;
                 else o.hitOther = true;
             }
             for (int i = 0; i < cols.Length; i++)

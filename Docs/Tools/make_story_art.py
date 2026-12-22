@@ -1,7 +1,8 @@
 """Builds the storyboard pictures (transparent PNGs shown over the BG) from the user's game art only.
 
 Source: Assets/ImportedAssets/BounceGameAssets (animal faces, cage top / bottom, scaffolding, targets, slingshot, tower, pads, ball).
-Output: Assets/ImportedAssets/0GameAssets/BounceToRescue/Story/story_1..3.png, outro_1.png (1500 x 875).
+Output: Assets/ImportedAssets/0GameAssets/BounceToRescue/Story/outro_1.png (1500 x 875). The opening slides use the
+user's own panels BounceGameAssets/01-03.png; story_1..3.png are still written but not used in the game.
 Run from the project root:  python Docs/Tools/make_story_art.py
 """
 import math, os

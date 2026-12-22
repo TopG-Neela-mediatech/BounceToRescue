@@ -171,6 +171,7 @@ namespace tmkoc.bouncetorescue
             float poleW = PoleH / CourseView.Aspect(course.Pole), top = G + 12f - PoleH, left = leverX - LeverFoot.x * poleW;
             Vector2 At(Vector2 f) => new Vector2(left + f.x * poleW, top + f.y * PoleH);
             Vector2 pulleyL = At(LeftPulley), pulleyR = At(RightPulley), foot = At(LeverFoot);
+            course.GroundShadow(root, foot.x - poleW * 0.03f, poleW * 0.62f);   // soft shadow under the crane's base
 
             // ropes first (the crane's pulleys cover their ends): over the arm, down to the basket, down to the lever
             Image ropeTop = NewRope("RopeOverArm"), ropeBasket = NewRope("RopeToBasket"), ropeLever = NewRope("RopeToLever");

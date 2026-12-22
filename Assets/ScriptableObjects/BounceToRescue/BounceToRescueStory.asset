@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: BounceToRescueStory
   m_EditorClassIdentifier: 
   slides:
-  - backgroundSprite: {fileID: 21300000, guid: 70b0172e1ec970d458ced4b2e8fda2de, type: 3}
-    foregroundSprite: {fileID: -4821923812156178435, guid: a1d7da2b9cd85ba4a83be678304714df, type: 3}
+  - backgroundSprite: {fileID: 21300000, guid: e0ddde8c3d2c1334f808ef9b8079740c, type: 3}
+    foregroundSprite: {fileID: 21300000, guid: 5a6b9e54d25102e47b1d1e162c9364a7, type: 3}
     captionText: Oh no! Our baby animal friends are stuck in cages and baskets!
     displayDuration: 4.5
     transitionIn: 0
     transitionOut: 1
     narrationClip: {fileID: 0}
     slideEnterSFX: {fileID: 0}
-  - backgroundSprite: {fileID: 21300000, guid: 70b0172e1ec970d458ced4b2e8fda2de, type: 3}
-    foregroundSprite: {fileID: -3840687140576651826, guid: d0724cb4395dda84b82ae419be19a1cd, type: 3}
+  - backgroundSprite: {fileID: 21300000, guid: e0ddde8c3d2c1334f808ef9b8079740c, type: 3}
+    foregroundSprite: {fileID: 21300000, guid: 1611646afa6666f4fb2aee97363e95a7, type: 3}
     captionText: Hit the red target to set a friend free. It turns green when you
       hit it!
     displayDuration: 4.5
@@ -30,8 +30,8 @@ MonoBehaviour:
     transitionOut: 1
     narrationClip: {fileID: 0}
     slideEnterSFX: {fileID: 0}
-  - backgroundSprite: {fileID: 21300000, guid: 70b0172e1ec970d458ced4b2e8fda2de, type: 3}
-    foregroundSprite: {fileID: 1546950951814195137, guid: 84573dfcae7cf5e479f225954286cd82, type: 3}
+  - backgroundSprite: {fileID: 21300000, guid: e0ddde8c3d2c1334f808ef9b8079740c, type: 3}
+    foregroundSprite: {fileID: 21300000, guid: f241c1dbcd9af584487bfd8c0d00a4e8, type: 3}
     captionText: Pull the ball back and look at the little dots. They show where
       it will fly! Move it until the dots point at the pad, then let go!
     displayDuration: 7

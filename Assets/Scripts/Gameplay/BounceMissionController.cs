@@ -47,7 +47,7 @@ namespace tmkoc.bouncetorescue
         private readonly Vector2[] previewBuffer = new Vector2[40];
         private Vector2 pullPos;
         private int aimPointer = -1;
-        private bool levelActive, paused, winning, aimShown, bounceSaid, vanished, dropping;
+        private bool levelActive, paused, winning, aimShown, vanished, dropping;
         private Rect visible = new Rect(-60f, -800f, 1400f, 1700f);
         private float simTime, accumulator, lift, flightTime, restTime, reloadTimer, winU, lastTouch;
         private bool liftAnim, introPlaying, introSkip;
@@ -111,7 +111,7 @@ namespace tmkoc.bouncetorescue
             LevelManager levelManager = GameManager.Instance.LevelManager;
             data = levelManager.CurrentLevelData;
             sim = new BounceSim(data);
-            levelActive = false; paused = false; winning = false; aimShown = false; bounceSaid = false;
+            levelActive = false; paused = false; winning = false; aimShown = false;
             done.Clear();
             simTime = 0f; accumulator = 0f; lift = 0f; liftAnim = false; winU = 0f;
             missStreak = 0; Misses = 0; aimPointer = -1; state = BallState.Hidden;
@@ -488,10 +488,11 @@ namespace tmkoc.bouncetorescue
                 {
                     Sound.PlaySFX(SoundManager.SfxType.PadBounce);
                     course.BallPop();
-                    if (o.impact > 120f) SayBounce();
                 }
             }
-            else if (o.hitSolid && o.impact > 90f) Sound.PlaySFX(data.panels.Length > 0 && o.hitOther ? SoundManager.SfxType.PanelClang : SoundManager.SfxType.BlockThud);
+            else if (o.hitSolid && o.impact > 90f)
+                Sound.PlaySFX(o.hitWall ? SoundManager.SfxType.BlockThud      // the dirt wall under the slingshot
+                    : data.panels.Length > 0 && o.hitOther ? SoundManager.SfxType.PanelClang : SoundManager.SfxType.BlockThud);
 
             if (o.targetHit)
             {
@@ -515,12 +516,6 @@ namespace tmkoc.bouncetorescue
         {
             const float m = BounceSim.BallRadius * 2f;
             return ball.x < visible.xMin - m || ball.x > visible.xMax + m || ball.y > visible.yMax + m;
-        }
-
-        private void SayBounce()
-        {
-            if (!bounceSaid && GameManager.Instance.LevelManager.currentLevelIndex == 0) { bounceSaid = true; Sound.PlayFirstBounce(); }
-            else Sound.PlayBounce();
         }
 
         // A missed ball lands softly, then a fresh one loads. Completed targets stay done.
@@ -577,7 +572,7 @@ namespace tmkoc.bouncetorescue
                 liftAnim = true;
                 course.BallVanish(0.25f, null);
                 if (HasLift) Sound.PlaySFX(SoundManager.SfxType.LiftMotor);
-                Sound.PlayStageDone();
+                Sound.PlaySFX(SoundManager.SfxType.StageDone);   // a chime, no voice (bounces and target hits are SFX only)
             }
         }
         #endregion

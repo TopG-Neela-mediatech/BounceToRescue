@@ -35,6 +35,9 @@ namespace tmkoc.bouncetorescue
         [Header("Ground: the user's Soil Texture (dirt) and spring (pad base); grass lip from Docs/Tools/make_ground_art.py")]
         [SerializeField] private Sprite cliffDirt;
         [SerializeField] private Sprite springCoil;
+        [Tooltip("Soft round blur (Epic Toon FX circle_soft), tinted into the faint ground shadows.")]
+        [SerializeField] private Texture2D shadowTex;
+        [SerializeField, Range(0f, 1f)] private float shadowAlpha = 0.28f;
         [Tooltip("Indexed by AnimalKind (Bear, Deer, Otter, Goat, Fox).")]
         [SerializeField] private Sprite[] animals;
 
@@ -49,7 +52,7 @@ namespace tmkoc.bouncetorescue
         private class PadView
         {
             public RectTransform root, body; public float squash;
-            public RectTransform spring; public float springTop, springRest, springW;
+            public RectTransform spring; public RawImage shadow; public float springTop, springRest, springW;
         }
         private class BlockView { public RectTransform root; }
         private class TargetView
@@ -331,7 +334,27 @@ namespace tmkoc.bouncetorescue
             rt.anchoredPosition = offset;
         }
 
-        private void BuildBlock(BlockSpec b) => Obstacle(obstacleLayer, "Block", b.x, b.y, b.w, b.h);
+        private void BuildBlock(BlockSpec b)
+        {
+            // a box standing on the grass gets a soft shadow under it
+            if (b.y + b.h * 0.5f >= BounceSim.GroundY - 14f) GroundShadow(obstacleLayer, b.x, b.w * 1.3f);
+            Obstacle(obstacleLayer, "Block", b.x, b.y, b.w, b.h);
+        }
+
+        /// <summary>A soft, faint ellipse on the grass at course x (the bottom of things that stand on the ground).</summary>
+        public RawImage GroundShadow(Transform parent, float cx, float w)
+        {
+            if (shadowTex == null) return null;
+            RectTransform rt = NewRect(parent, "Shadow");
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            var img = rt.gameObject.AddComponent<RawImage>();
+            img.texture = shadowTex; img.raycastTarget = false;
+            img.color = new Color(0f, 0f, 0f, shadowAlpha);
+            rt.sizeDelta = new Vector2(w, Mathf.Max(12f, w * 0.16f));
+            rt.anchoredPosition = new Vector2(cx, -(BounceSim.GroundY + 6f));
+            return img;
+        }
 
         private BlockView BuildBarrier(BlockSpec b)
         {
@@ -499,6 +522,8 @@ namespace tmkoc.bouncetorescue
             img.rectTransform.pivot = new Vector2(0.5f, 0f);     // stands on its base, squashes towards the ground
             img.transform.SetSiblingIndex(v.root.GetSiblingIndex());   // behind the pad
             v.spring = img.rectTransform;
+            v.shadow = GroundShadow(obstacleLayer, p.x, v.springW * 1.25f);
+            if (v.shadow != null) v.shadow.transform.SetSiblingIndex(img.transform.GetSiblingIndex());   // under the spring's base
         }
 
         private void UpdateSpring(PadView v, Vector2 p, float sink)
@@ -506,6 +531,13 @@ namespace tmkoc.bouncetorescue
             float top = p.y + v.springTop + sink, ground = BounceSim.GroundY + 6f, len = ground - top;
             bool show = len > 20f;   // a rising pad still under the ground shows no spring (nothing sits on the grass by itself)
             v.spring.gameObject.SetActive(show);
+            if (v.shadow != null)
+            {
+                v.shadow.gameObject.SetActive(show);
+                // a moving pad takes its shadow along; it darkens a touch as the spring squashes
+                v.shadow.rectTransform.anchoredPosition = new Vector2(p.x, -(BounceSim.GroundY + 6f));
+                v.shadow.color = new Color(0f, 0f, 0f, shadowAlpha * (1f + 0.4f * Mathf.Clamp01(sink / SpringSink)));
+            }
             if (!show) return;
             v.spring.anchoredPosition = new Vector2(p.x, -ground);
             v.spring.sizeDelta = new Vector2(v.springW, v.springRest);

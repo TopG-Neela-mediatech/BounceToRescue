@@ -1,16 +1,16 @@
 ManifestFileVersion: 0
 UnityVersion: 6000.0.77f1
-CRC: 931430590
+CRC: 1604957874
 Hashes:
   AssetFileHash:
     serializedVersion: 2
-    Hash: 55e1e6a4ad581c3efde886043dd7c569
+    Hash: 6ff69bed04106e86078e5c9447c54407
   TypeTreeHash:
     serializedVersion: 2
-    Hash: 15ce481803de8af3ba99f609d1c87ff8
+    Hash: a64c55b63ac49b0ca7c6387ddee90c11
   IncrementalBuildHash:
     serializedVersion: 2
-    Hash: defe2e868e167b77814e569e190e7b6d
+    Hash: 836c662e0bcdddedea1d82980f45daa8
 HashAppended: 0
 ClassTypes:
 - Class: 1
@@ -54,6 +54,8 @@ ClassTypes:
 - Class: 114
   Script: {fileID: 11500000, guid: 4f68d4f0306cbf64fa7185df95ccaa77, type: 3}
 - Class: 114
+  Script: {fileID: 11500000, guid: cfcc5570b33d267439319dede808e173, type: 3}
+- Class: 114
   Script: {fileID: 11500000, guid: 8cf09e4cd5208f74fa0e340d183d218b, type: 3}
 - Class: 114
   Script: {fileID: 11500000, guid: 2cdcbea113a9c4099991e8fe2c9706b5, type: 3}
@@ -95,8 +97,6 @@ ClassTypes:
   Script: {fileID: 11500000, guid: 71c1514a6bd24e1e882cebbe1904ce04, type: 3}
 - Class: 114
   Script: {fileID: 11500000, guid: c66cad9ce89503a4bb304dae3fe960c5, type: 3}
-- Class: 114
-  Script: {fileID: 11500000, guid: cfcc5570b33d267439319dede808e173, type: 3}
 - Class: 115
   Script: {instanceID: 0}
 - Class: 157

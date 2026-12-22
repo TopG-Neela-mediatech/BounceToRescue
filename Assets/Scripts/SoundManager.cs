@@ -8,8 +8,8 @@ namespace tmkoc.bouncetorescue
     /// RuntimeAudioLoader looks clips up by that exact string. Play* methods return the clip length
     /// (or -1 when missing) so callers can pace the game. All calls are safe without RuntimeAudioLoader
     /// (e.g. when the gameplay scene is opened directly in the editor) and without any SFX / music assigned.
-    /// The SFX list (sfxData) and the music (BGMSource) are intentionally empty for now: the final clips are
-    /// listed in AudioXL/Bounce To The Rescue - Audio Script.md and get assigned later.
+    /// The SFX (sfxData) and the music (BGMSource) are clips reused from the earlier Playschool games (mostly Melt The Ice),
+    /// copied to Assets/ImportedAssets/00Sounds and assigned by the scene builder; see the Audio Script .md section 5.
     /// </summary>
     public class SoundManager : MonoBehaviour
     {
@@ -21,7 +21,7 @@ namespace tmkoc.bouncetorescue
         public enum SfxType
         {
             None, Click, Pull, Launch, PadBounce, BlockThud, PanelClang, TargetClick, Miss, Reload,
-            LiftMotor, MechanismMotor, Whistle, Cheer, Confetti, LeverPull
+            LiftMotor, MechanismMotor, Whistle, Cheer, Confetti, LeverPull, StageDone
         }
 
         [System.Serializable]
@@ -49,7 +49,6 @@ namespace tmkoc.bouncetorescue
             public void Reset() { count = 0; last = -100f; }
         }
 
-        private readonly VoiceThrottle bounceThrottle = new VoiceThrottle(3, 7f);
         private readonly VoiceThrottle missThrottle = new VoiceThrottle(2, 8f);
         private readonly VoiceThrottle idleThrottle = new VoiceThrottle(1, 15f);
         private readonly VoiceThrottle helpThrottle = new VoiceThrottle(1, 12f);
@@ -60,7 +59,7 @@ namespace tmkoc.bouncetorescue
 
         public void ResetThrottles()
         {
-            bounceThrottle.Reset(); missThrottle.Reset(); idleThrottle.Reset(); helpThrottle.Reset();
+            missThrottle.Reset(); idleThrottle.Reset(); helpThrottle.Reset();
         }
 
         #region Music + SFX
@@ -131,12 +130,8 @@ namespace tmkoc.bouncetorescue
         // One merged line per level: the story beat + the objective. Never says a level number.
         public float PlayLevelIntro(int levelIndex) => Play(At(audioMapper.levelIntros, levelIndex));
 
-        // First pad bounce of level 1 only.
-        public float PlayFirstBounce() => Play(audioMapper.firstBounce);
-        public float PlayBounce() => bounceThrottle.Due() ? PlayIfQuiet(audioMapper.bounce) : -1f;
+        // Pad bounces and target hits have no voice: only SFX (PadBounce, TargetClick, StageDone).
         public float PlayMiss() => missThrottle.Due() ? PlayIfQuiet(audioMapper.miss) : -1f;
-        // Target 1 of a two-stage level done: the pad starts to rise.
-        public float PlayStageDone() { StopVoice(); return PlayRandom(audioMapper.stageDone); }
         // Final target hit, as the rescue starts: "Yay! You rescued our friend!" (one of several).
         public float PlayLevelWin() { StopVoice(); return PlayRandom(audioMapper.levelWin); }
         // Sticker / badge panel: "You earned the First Bounce sticker!"
@@ -155,10 +150,7 @@ namespace tmkoc.bouncetorescue
         public string[] outroSlides = { "outro1" };
         public string[] levelIntros = { "levelintro1", "levelintro2", "levelintro3", "levelintro4", "levelintro5",
                                         "levelintro6", "levelintro7", "levelintro8", "levelintro9", "levelintro10" };
-        public string firstBounce = "firstbounce";
-        public string[] bounce = { "bounce1", "bounce2", "bounce3" };
         public string[] miss = { "miss1", "miss2", "miss3", "miss4" };
-        public string[] stageDone = { "stagedone1", "stagedone2" };
         public string[] levelWin = { "levelwin1", "levelwin2", "levelwin3", "levelwin4" };
         public string[] levelLose = { "levellose1", "levellose2", "levellose3" };
         public string[] idle = { "idle1", "idle2" };

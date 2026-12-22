@@ -424,16 +424,17 @@ namespace tmkoc.bouncetorescue.EditorTools
             return levels;
         }
 
-        // Story pictures: made from the game art by Docs/Tools/make_story_art.py (transparent, drawn over the BG).
+        // Opening story: the user's storyboard panels 01-03 (BounceGameAssets), drawn over the story BG.
+        // The ending picture (outro_1) is still made from the game art by Docs/Tools/make_story_art.py.
         private const string StoryArt = "Assets/ImportedAssets/0GameAssets/BounceToRescue/Story/";
 
         // Captions match the voice lines slide1-3 / outro1 in AudioXL (Docs/Tools/make_audio_script.py).
         private static StoryData BuildStory() => BuildStoryData("BounceToRescueStory", new (string, string)[]
         {
-            (StoryArt + "story_1.png", "Oh no! Our baby animal friends are stuck in cages and baskets!"),
-            (StoryArt + "story_2.png", "Hit the red target to set a friend free. It turns green when you hit it!"),
+            (ArtSrc + "01.png", "Oh no! Our baby animal friends are stuck in cages and baskets!"),
+            (ArtSrc + "02.png", "Hit the red target to set a friend free. It turns green when you hit it!"),
             // for a 4-year-old: the dots are the "trajectory" (aiming means moving the ball until the dots point at the pad)
-            (StoryArt + "story_3.png", "Pull the ball back and look at the little dots. They show where it will fly! Move it until the dots point at the pad, then let go!"),
+            (ArtSrc + "03.png", "Pull the ball back and look at the little dots. They show where it will fly! Move it until the dots point at the pad, then let go!"),
         });
 
         // Ending story: after the last rescue, before the game-end panel.
@@ -441,6 +442,9 @@ namespace tmkoc.bouncetorescue.EditorTools
         {
             (StoryArt + "outro_1.png", "Hooray! All the baby animals are free! You are a Bounce Rescue Hero!"),
         });
+
+        private static readonly Color StoryInk = new Color32(0x4A, 0x22, 0x00, 255);
+        private const string StoryBg = "Assets/ImportedAssets/StoryMode/UI_BGs_0005.png";
 
         private static StoryData BuildStoryData(string assetName, (string fg, string caption)[] slides)
         {
@@ -450,7 +454,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             {
                 story.slides[i] = new StorySlide
                 {
-                    backgroundSprite = gameBg,
+                    backgroundSprite = SpriteAt(StoryBg),   // the story prefab's own orange BG (not the game BG)
                     foregroundSprite = SpriteAt(slides[i].fg),
                     captionText = slides[i].caption,
                     displayDuration = slides[i].caption.Length > 90 ? 7f : 4.5f,   // long lines stay up until they have been said
@@ -613,8 +617,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             r.tutorial = Add<TutorialController>("TutorialController");
             r.soundManager = Add<SoundManager>("SoundManager");
 
-            // Sound is only scaffolded: the two sources exist, no music and no SFX clips are assigned yet
-            // (AudioXL/Bounce To The Rescue - Audio Script.md lists every clip to supply).
+            // Music + SFX: clips reused from the earlier Playschool games (mostly Melt The Ice), in ImportedAssets/00Sounds.
             AudioSource bgm = new GameObject("BGMSource").AddComponent<AudioSource>();
             bgm.transform.SetParent(r.soundManager.transform, false);
             bgm.loop = true; bgm.playOnAwake = false; bgm.volume = 0.45f;
@@ -622,10 +625,43 @@ namespace tmkoc.bouncetorescue.EditorTools
             sfx.transform.SetParent(r.soundManager.transform, false);
             sfx.playOnAwake = false;
             Bind(r.soundManager, ("bgmSource", bgm), ("sfxSource", sfx));
+            bgm.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SoundDir + "bgm_arcade.mp3");   // Melt The Ice's music
             var so = new SerializedObject(r.soundManager);
-            so.FindProperty("sfxData").arraySize = 0;
+            SerializedProperty list = so.FindProperty("sfxData");
+            list.arraySize = SfxClips.Length;
+            for (int i = 0; i < SfxClips.Length; i++)
+            {
+                SerializedProperty e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("type").enumValueIndex = (int)SfxClips[i].type;
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxClips[i].path);
+                if (clip == null) Debug.LogError("Missing SFX clip " + SfxClips[i].path);
+                e.FindPropertyRelative("clip").objectReferenceValue = clip;
+                e.FindPropertyRelative("volume").floatValue = SfxClips[i].volume;
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        private const string SoundDir = "Assets/ImportedAssets/00Sounds/";
+        // Each SFX and where its clip came from (listed in the Audio Script .md, section 5).
+        private static readonly (SoundManager.SfxType type, string path, float volume)[] SfxClips =
+        {
+            (SoundManager.SfxType.Click, SoundDir + "sfx_button_click.mp3", 0.8f),           // Melt The Ice
+            (SoundManager.SfxType.Pull, SoundDir + "sfx_pull_stretch.mp3", 0.6f),            // Robot Rescue: Magnet Grab 01
+            (SoundManager.SfxType.Launch, SoundDir + "sfx_sling_launch.mp3", 0.8f),          // Tug Of War: Shoot
+            (SoundManager.SfxType.PadBounce, SoundDir + "sfx_paddle_bounce.mp3", 0.9f),      // Melt The Ice
+            (SoundManager.SfxType.BlockThud, SoundDir + "sfx_bumper_knock.wav", 0.8f),       // Melt The Ice
+            (SoundManager.SfxType.PanelClang, SoundDir + "sfx_beam_clang_1.mp3", 0.7f),      // Robot Rescue: Empty hit 01
+            (SoundManager.SfxType.PanelClang, SoundDir + "sfx_beam_clang_2.mp3", 0.7f),      // Robot Rescue: Empty hit 02
+            (SoundManager.SfxType.TargetClick, "Assets/Epic Toon FX/Sound/etfx_target_hit.wav", 0.8f),
+            (SoundManager.SfxType.Miss, SoundDir + "sfx_miss.mp3", 0.7f),                    // Melt The Ice
+            (SoundManager.SfxType.Reload, SoundDir + "sfx_sparkle.wav", 0.5f),               // Melt The Ice
+            (SoundManager.SfxType.LiftMotor, SoundDir + "sfx_gate_sparkle.wav", 0.7f),       // Melt The Ice
+            (SoundManager.SfxType.MechanismMotor, SoundDir + "sfx_latch.mp3", 0.9f),         // Melt The Ice: the cage unlocks
+            (SoundManager.SfxType.LeverPull, SoundDir + "sfx_lever_pull.mp3", 0.9f),         // Coin Hunt: Pin Pulled
+            (SoundManager.SfxType.Cheer, SoundDir + "sfx_kids_cheer.mp3", 0.8f),             // Melt The Ice
+            (SoundManager.SfxType.Confetti, SoundDir + "sfx_confetti.wav", 0.8f),            // Melt The Ice
+            (SoundManager.SfxType.StageDone, SoundDir + "sfx_switch_chime.mp3", 0.8f),       // Melt The Ice: target one done
+        };
 
         private static void SetupStory(StoryData story, StoryData outro, Refs r)
         {
@@ -643,9 +679,10 @@ namespace tmkoc.bouncetorescue.EditorTools
             if (fg != null)
             {
                 var rt = (RectTransform)fg;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(0, 110);
-                rt.sizeDelta = new Vector2(1200, 700);
+                // as large as fits, centred, in the space above the caption (fractions of the screen: right on every aspect)
+                rt.anchorMin = new Vector2(0.06f, 0.24f); rt.anchorMax = new Vector2(0.94f, 0.92f);   // equal gaps above and below
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
                 var img = fg.GetComponent<Image>();
                 img.preserveAspect = true;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
@@ -655,9 +692,9 @@ namespace tmkoc.bouncetorescue.EditorTools
             if (cap != null)
             {
                 var rt = (RectTransform)cap;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0, 70);
-                rt.sizeDelta = new Vector2(1500, 190);
+                rt.anchorMin = new Vector2(0.1f, 0.02f); rt.anchorMax = new Vector2(0.9f, 0.2f);   // the bottom strip under the panel
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.offsetMin = rt.offsetMax = Vector2.zero;
                 var card = cap.GetComponent<Image>();
                 if (card != null)
                 {
@@ -671,7 +708,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             {
                 var t = capText.GetComponent<TextMeshProUGUI>();
                 t.font = font;
-                t.color = Ink;
+                t.color = StoryInk;   // dark brown: readable on the orange story BG
                 t.enableAutoSizing = true; t.fontSizeMin = 30; t.fontSizeMax = 54;
                 t.alignment = TextAlignmentOptions.Center;
                 t.textWrappingMode = TextWrappingModes.Normal;
@@ -693,13 +730,7 @@ namespace tmkoc.bouncetorescue.EditorTools
                 skipImg.type = Image.Type.Simple;
                 skipImg.color = Color.white;
                 skipImg.preserveAspect = true;
-                var rt = (RectTransform)skip;
-                if (rt.anchorMin != new Vector2(1f, 1f) || rt.anchorMax != new Vector2(1f, 1f))   // first build only: later the hand-set position stays
-                {
-                    Corner(rt, new Vector2(1f, 1f), new Vector2(-36f, -8f));
-                    rt.sizeDelta = Fit(skipImg.sprite, new Vector2(110, 110));
-                }
-                PrefabUtility.RecordPrefabInstancePropertyModifications(rt);
+                // its position / size are the user's (set by hand in the scene): never touched here
                 PrefabUtility.RecordPrefabInstancePropertyModifications(skipImg);
                 foreach (TextMeshProUGUI t in skip.GetComponentsInChildren<TextMeshProUGUI>(true)) t.gameObject.SetActive(false);
                 var oldFitter = skip.GetComponent<SafeAreaFitter>();
@@ -737,7 +768,8 @@ namespace tmkoc.bouncetorescue.EditorTools
                 ("pole", GameArt("Pole")), ("basket", GameArt("Basket")), ("lever", GameArt("Lever")), ("rope", RopeArt()));
             // Ground: only the user's art (Soil Texture dirt, Tower top on the cliffs, spring under every pad); nothing generated.
             // the user's Soil Texture is the dirt of every tower / cliff / lift pole (tiled)
-            Bind(r.courseView, ("cliffDirt", SoilArt()), ("springCoil", GameArt("spring")));   // cliff top = the user's Tower top
+            Bind(r.courseView, ("cliffDirt", SoilArt()), ("springCoil", GameArt("spring")),
+                ("shadowTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Epic Toon FX/Textures/circle_soft.png")));   // soft ground shadows   // cliff top = the user's Tower top
             BindArray(r.courseView, "animals", GameArt("bear baby"), GameArt("Deer"), GameArt("Otter baby"), GameArt("Goat baby"), GameArt("Fox baby"));
             Bind(r.mechanism, ("cageTop", GameArt("cage top")), ("cageBottom", GameArt("cage bottom")),
                 ("scaffold", GameArt("Wooden X-Braced Scaffolding Tower")));   // the user's cage + tower
