@@ -77,6 +77,8 @@ namespace tmkoc.bouncetorescue
 
         public RectTransform Course => course;
         public RectTransform MechanismLayer => mechLayer;
+        public RectTransform ObstacleLayer => obstacleLayer;
+        public RectTransform TargetLayer => targetLayer;
         public RectTransform Ghost => ghostBall;
         public Sprite Rounded => rounded;
         public Sprite Circle => circle;

@@ -31,7 +31,7 @@ namespace tmkoc.bouncetorescue
         [Header("Timing")]
         [SerializeField] private float missReloadDelay = 0.9f;
         [SerializeField] private float liftSeconds = 1.6f;
-        [SerializeField] private float rescueSeconds = 3.2f;
+        [SerializeField] private float rescueSeconds = 2.6f;
         [SerializeField] private float pickupRadius = 72f;
         [SerializeField] private int missesBeforeHelp = 2;
         [SerializeField] private int livesEarly = 3;
@@ -608,7 +608,7 @@ namespace tmkoc.bouncetorescue
             }
             winU = 1f;
             mechanism.Apply(1f, Time.time);
-            // 2) Animal Claw's reveal: the animal pops up to the middle and spins, with the confetti, then the rays
+            // 2) the freed animal jumps and grows where it stands, with the confetti
             float pop = mechanism.PopWinner();
             Sound.PlaySFX(SoundManager.SfxType.Cheer);
             Sound.PlaySFX(SoundManager.SfxType.Confetti);

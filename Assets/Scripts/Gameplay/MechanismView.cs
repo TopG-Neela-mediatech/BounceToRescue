@@ -26,17 +26,15 @@ namespace tmkoc.bouncetorescue
         [Tooltip("Scaffolding tower centre in course units (x right, y down; the scene object shows it as x, -y), same on every cage level.")]
         [SerializeField] private Vector2 towerCenter = new Vector2(1225f, 650f);
         [SerializeField] private Vector2 towerSize = new Vector2(250f, 450f);
-        [Header("Win pop (same as Animal Claw: grow + fly to the middle + spin, then glowing rays behind it)")]
-        [SerializeField] private Sprite shine;
-        [SerializeField] private float popSeconds = 1f;
-        [Tooltip("Size of the freed animal at the end of the pop, game units (two animals: 80 % each).")]
-        [SerializeField] private float popSize = 300f;
-        [SerializeField] private float shineSize = 640f;
-        [SerializeField] private float shineSpinSeconds = 6f;
-        [Tooltip("Centre of the pop, game units (y down).")]
-        [SerializeField] private Vector2 popCentre = new Vector2(640f, 330f);
+        [Header("Win: the freed animal jumps and grows where it stands (in front of everything)")]
+        [SerializeField] private float popSeconds = 0.8f;
+        [Tooltip("How much bigger the freed animal gets.")]
+        [SerializeField] private float popScale = 1.7f;
+        [Tooltip("Small happy hops after the big jump, game units.")]
+        [SerializeField] private float hopHeight = 22f;
 
         private readonly List<Image> freed = new List<Image>();
+        private readonly Dictionary<Image, Vector2> restCentre = new Dictionary<Image, Vector2>();   // where each freed animal stands (game units, centre)
         private bool popped;
 
         private Action<float, float> apply;       // (u, time)
@@ -57,6 +55,7 @@ namespace tmkoc.bouncetorescue
             root = course.MechanismLayer;
             this.sound = sound;
             freed.Clear();
+            restCentre.Clear();
             popped = false;
             // Always exactly ONE animal stuck per level (design rule): only the first listed animal is used.
             AnimalKind[] who = { level.animals != null && level.animals.Length > 0 ? level.animals[0] : AnimalKind.Bear };
@@ -114,9 +113,9 @@ namespace tmkoc.bouncetorescue
 
             apply = (u, t) =>
             {
-                float open = Seg(u, 0f, 0.5f), hop = Seg(u, 0.45f, 0.85f);
+                float open = Seg(u, 0f, 1f);
                 lid.anchoredPosition = new Vector2(0f, open * 260f);
-                lidAlpha.alpha = 1f - Seg(u, 0.25f, 0.5f);
+                lidAlpha.alpha = 1f - Seg(u, 0.45f, 1f);   // gone exactly as the win pop starts
                 for (int i = 0; i < n && !popped; i++)
                 {
                     float ph = t + i * 0.9f, y = faceY, rot = 0f, scale = 1f, shade;
@@ -128,17 +127,11 @@ namespace tmkoc.bouncetorescue
                         y += Mathf.Sin(ph * 2.2f) * 2f;
                         shade = 0.8f;
                     }
-                    else if (u < 1f)
-                    {
-                        y -= Mathf.Sin(hop * Mathf.PI) * 120f;                // hops up out of the open cage
-                        rot = Mathf.Sin(hop * Mathf.PI) * (i % 2 == 0 ? -12f : 12f);
-                        shade = Mathf.Lerp(0.8f, 1f, open);
-                    }
                     else
                     {
-                        y -= Mathf.Abs(Mathf.Sin(ph * 6f)) * 16f;             // free: happy bouncing
-                        scale = 1f + Mathf.Abs(Mathf.Sin(ph * 6f)) * 0.06f;
-                        shade = 1f;
+                        // the lid lifts away; the animal stays put (brightening) until the win pop grows it right there
+                        restCentre[animals[i]] = new Vector2(baseX[i], faceY);
+                        shade = Mathf.Lerp(0.8f, 1f, open);
                     }
                     RectTransform rt = animals[i].rectTransform;
                     rt.anchoredPosition = new Vector2(baseX[i], -y);
@@ -215,14 +208,11 @@ namespace tmkoc.bouncetorescue
             }
             AnimalFocus = new Vector2(pulleyL.x, hangY + basketH * 0.5f);
             course.Art(rig, "Basket", course.Basket, 0f, basketH * 0.5f, BasketW, basketH, CourseView.Wood);
-            // free animals hop out onto the grass to the left of the lowered basket
-            var freeX = new float[n];
-            for (int i = 0; i < n; i++) freeX[i] = pulleyL.x - BasketW * 0.5f - 70f * ArtScale - i * 84f;
 
             bool leverSounded = false;
             apply = (u, t) =>
             {
-                float pull = Seg(u, 0f, 0.18f), lower = Seg(u, 0.14f, 0.6f), hop = Seg(u, 0.6f, 0.9f);
+                float pull = Seg(u, 0f, 0.18f), lower = Seg(u, 0.14f, 1f);
                 if (u > 0f && !leverSounded) { leverSounded = true; sound?.Invoke(SoundManager.SfxType.LeverPull); }
                 if (u <= 0f) leverSounded = false;
 
@@ -242,7 +232,7 @@ namespace tmkoc.bouncetorescue
                 {
                     float ph = t + i * 0.9f, rot = 0f, scale = 1f, shade;
                     RectTransform rt = animals[i].rectTransform;
-                    if (u < 0.6f)
+                    if (u < 1f)
                     {
                         // stuck in the basket: every couple of seconds a worried wriggle, otherwise peeking over the rim
                         float k = Mathf.Repeat(ph, 2.4f), y = faceY + Mathf.Sin(ph * 2.2f) * 2f;
@@ -254,15 +244,9 @@ namespace tmkoc.bouncetorescue
                     }
                     else
                     {
-                        // hops out of the basket in an arc and lands on the grass, then bounces happily
-                        if (rt.parent != root) rt.SetParent(root, false);
-                        Vector2 from = new Vector2(pulleyL.x + baseX[i], downY + faceY), to = new Vector2(freeX[i], G - 2f - halfH[i]);
-                        Vector2 p = Vector2.Lerp(from, to, hop);
-                        p.y -= Mathf.Sin(hop * Mathf.PI) * 110f;
-                        if (u >= 1f) { p.y -= Mathf.Abs(Mathf.Sin(ph * 6f)) * 16f; scale = 1f + Mathf.Abs(Mathf.Sin(ph * 6f)) * 0.06f; }
-                        else rot = Mathf.Sin(hop * Mathf.PI) * 14f;
+                        // landed: the win pop grows the animal from here, stepping it onto the grass in front of the basket
+                        restCentre[animals[i]] = new Vector2(pulleyL.x + baseX[i], G - 2f - halfH[i]);
                         shade = 1f;
-                        rt.anchoredPosition = new Vector2(p.x, -p.y);
                     }
                     rt.localRotation = Quaternion.Euler(0f, 0f, rot);
                     rt.localScale = new Vector3(scale, scale, 1f);
@@ -274,8 +258,9 @@ namespace tmkoc.bouncetorescue
 
         #region Win pop
         /// <summary>
-        /// Animal Claw's win reveal: the freed animal(s) grow (OutBack) while flying to the middle of the screen and spin
-        /// once round the vertical axis; then glowing rays turn slowly behind them until the win panel. Returns the pop time.
+        /// The win: the freed animal, standing where it landed (on the cage tray / on the grass), jumps and grows (OutBack),
+        /// then keeps hopping happily until the win panel. It is drawn in front of everything; targets and obstacles it
+        /// would cover fade away. Kept inside the visible screen. Returns the pop time.
         /// </summary>
         public float PopWinner()
         {
@@ -283,39 +268,63 @@ namespace tmkoc.bouncetorescue
             popped = true;
             RectTransform layer = course.NewRect(course.Course, "WinPop");     // last child of the course: drawn over everything
             layer.anchorMin = Vector2.zero; layer.anchorMax = Vector2.one; layer.offsetMin = layer.offsetMax = Vector2.zero;
+            Rect view = course.VisibleCourseRect();
+            var covered = new List<Rect>();
 
-            Image rays = null;
-            if (shine != null)
+            foreach (Image img in freed)
             {
-                rays = course.Art(layer, "Shine", shine, popCentre.x, popCentre.y, shineSize, shineSize);
-                rays.preserveAspect = true;
-                rays.gameObject.SetActive(false);
-            }
-
-            int n = freed.Count;
-            float size = n == 1 ? popSize : popSize * 0.8f;
-            for (int i = 0; i < n; i++)
-            {
-                RectTransform rt = freed[i].rectTransform;
-                rt.SetParent(layer, true);
+                RectTransform rt = img.rectTransform;
                 rt.DOKill();
+                Rect now = CourseRect(rt);                                  // where it is this moment (game units)
+                rt.SetParent(layer, true);
                 rt.localRotation = Quaternion.identity;
-                freed[i].color = Color.white;
-                Vector2 to = new Vector2(popCentre.x + (i - (n - 1) * 0.5f) * size * 0.95f, -popCentre.y);
-                float scale = size / Mathf.Max(1f, Mathf.Max(rt.sizeDelta.x, rt.sizeDelta.y));
-                rt.DOAnchorPos(to, popSeconds).SetEase(Ease.OutQuad).SetLink(rt.gameObject);
-                rt.DOScale(scale, popSeconds).SetEase(Ease.OutBack).SetLink(rt.gameObject);
-                Tweener spin = rt.DORotate(new Vector3(0f, 360f, 0f), popSeconds, RotateMode.FastBeyond360).SetEase(Ease.Linear).SetLink(rt.gameObject);
-                if (i == 0 && rays != null)
-                    spin.OnComplete(() =>
-                    {
-                        rays.gameObject.SetActive(true);
-                        rays.rectTransform.SetAsFirstSibling();
-                        rays.rectTransform.DORotate(new Vector3(0f, 0f, -360f), shineSpinSeconds, RotateMode.FastBeyond360)
-                            .SetEase(Ease.Linear).SetLoops(-1, LoopType.Incremental).SetLink(rays.gameObject);
-                    });
+                rt.localScale = Vector3.one;
+                img.color = Color.white;
+                Vector2 size = rt.sizeDelta;
+                Vector2 c = restCentre.TryGetValue(img, out Vector2 rc) ? rc : new Vector2(rt.anchoredPosition.x, -rt.anchoredPosition.y);
+                float feet = c.y + size.y * 0.5f;
+
+                // grow about the feet; never past the top or the sides of the screen
+                float s = Mathf.Min(popScale, (feet - view.yMin - 12f) / size.y);
+                s = Mathf.Max(1f, s);
+                float halfW = size.x * s * 0.5f;
+                float x = Mathf.Clamp(c.x, view.xMin + halfW + 12f, Mathf.Max(view.xMin + halfW + 12f, view.xMax - halfW - 12f));
+                covered.Add(Rect.MinMaxRect(x - halfW, feet - size.y * s, x + halfW, feet));
+
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(now.center.x, -now.yMax);
+                Vector2 to = new Vector2(x, -feet);
+                // no jump first: it grows straight away (and steps to its spot), then celebrates with happy hops
+                DOTween.Sequence().SetLink(rt.gameObject)
+                    .Append(rt.DOScale(s, popSeconds).SetEase(Ease.OutBack))
+                    .Join(rt.DOAnchorPos(to, popSeconds * 0.5f).SetEase(Ease.OutQuad))
+                    .Append(rt.DOJumpAnchorPos(to, hopHeight, 1, 0.45f).SetLoops(-1));
             }
+
+            // targets and obstacles the big animal would cover fade away (so it is never half hidden or cluttered)
+            foreach (RectTransform group in new[] { course.TargetLayer, course.ObstacleLayer })
+                foreach (RectTransform child in group)
+                {
+                    Rect r = CourseRect(child);
+                    bool hit = false;
+                    foreach (Rect a in covered) if (a.Overlaps(r)) { hit = true; break; }
+                    if (!hit) continue;
+                    var cg = child.GetComponent<CanvasGroup>();
+                    if (cg == null) cg = child.gameObject.AddComponent<CanvasGroup>();
+                    cg.DOFade(0f, 0.3f).SetLink(child.gameObject);
+                }
             return popSeconds;
+        }
+
+        /// <summary>A RectTransform's box in game units (x right, y down from the course's top-left).</summary>
+        private Rect CourseRect(RectTransform rt)
+        {
+            var w = new Vector3[4];
+            rt.GetWorldCorners(w);
+            RectTransform c = course.Course;
+            Vector2 a = c.InverseTransformPoint(w[0]), b = c.InverseTransformPoint(w[2]);
+            Rect cr = c.rect;
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x) - cr.xMin, cr.yMax - Mathf.Max(a.y, b.y), Mathf.Max(a.x, b.x) - cr.xMin, cr.yMax - Mathf.Min(a.y, b.y));
         }
         #endregion
     }

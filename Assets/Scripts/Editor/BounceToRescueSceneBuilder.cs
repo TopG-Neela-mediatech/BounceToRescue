@@ -773,7 +773,7 @@ namespace tmkoc.bouncetorescue.EditorTools
             BindArray(r.courseView, "animals", GameArt("bear baby 1"), GameArt("Deer fole"), GameArt("otter baby 1"), GameArt("Goat lamb"), GameArt("Fox pup"));   // full-body animals
             Bind(r.mechanism, ("cageTop", GameArt("cage top")), ("cageBottom", GameArt("cage bottom")),
                 ("scaffold", GameArt("Wooden X-Braced Scaffolding Tower")));   // the user's cage + tower
-            Bind(r.mechanism, ("course", r.courseView), ("shine", SpriteAt("Assets/AssetKits/ParticleImage/Demo/Sprites/GlowRays.png")));   // same rays as Animal Claw
+            Bind(r.mechanism, ("course", r.courseView));
             Bind(r.dragHandle, ("mission", r.mission));
             Bind(r.tutorial, ("mission", r.mission), ("course", r.courseView), ("playArea", r.playArea), ("hand", r.hand));
 
